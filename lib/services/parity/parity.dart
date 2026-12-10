@@ -2,7 +2,7 @@
 library;
 
 import '../cloud/cloud_backend.dart';
-import 'synchro_log.dart';
+import 'sync_log.dart';
 
 enum Protection {
   protected('Protected by parity'),
@@ -30,9 +30,9 @@ Protection protectionOf(FbItem item, DateTime? lastSync, {DateTime? now}) {
 }
 
 /// Start time (Pi local time, `yyyy-MM-dd HH:mm:ss`) of the last run of
-/// `synchro.log` that reports "sync OK", or null.
+/// the sync log that reports "sync OK", or null.
 String? lastSuccessfulSyncStart(String log) {
-  final ok = summarizeSynchro(parseSynchroLog(log)).lastSyncOk;
+  final ok = summarizeSync(parseSyncLog(log)).lastSyncOk;
   if (ok == null) return null;
   final t = ok.at;
   String two(int v) => v.toString().padLeft(2, '0');

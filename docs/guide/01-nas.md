@@ -161,7 +161,7 @@ nas-user ALL=(ALL) NOPASSWD: ALL
 ```
 # night sync and Express Sync
 nas-user ALL=(root) NOPASSWD: /usr/bin/snapraid
-# only if SMART_DISKS is set in synchro.conf
+# only if SMART_DISKS is set in night_sync.conf
 nas-user ALL=(root) NOPASSWD: /usr/sbin/smartctl
 # only without the automatic shutdown (AUTOSHUTDOWN_INSTALLED="no")
 nas-user ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff

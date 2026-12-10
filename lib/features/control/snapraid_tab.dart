@@ -18,7 +18,7 @@ import '../settings/settings_page.dart';
 import 'cron_editor.dart';
 import 'snapraid_flows.dart';
 import 'snapraid_status_card.dart';
-import 'synchro_log_format.dart';
+import 'sync_log_format.dart';
 
 class SnapraidTab extends ConsumerWidget {
   const SnapraidTab({super.key});
@@ -265,7 +265,7 @@ class _CommandChip extends StatelessWidget {
   }
 }
 
-/// Last lines of synchro.log on the Pi.
+/// Last lines of the sync log on the Pi.
 class SyncLogCard extends ConsumerStatefulWidget {
   const SyncLogCard({super.key});
 
@@ -330,7 +330,7 @@ class _SyncLogCardState extends ConsumerState<SyncLogCard> {
       icon: Icons.article_outlined,
       subtitle: configured
           ? '${settings.syncLogPath} on the Pi${_loadedAt == null ? '' : ' · loaded ${TimeOfDay.fromDateTime(_loadedAt!).format(context)}'}'
-          : 'Set the path of synchro.log first',
+          : 'Set the path of the sync log first',
       trailing: configured
           ? Row(
               mainAxisSize: MainAxisSize.min,
@@ -357,7 +357,7 @@ class _SyncLogCardState extends ConsumerState<SyncLogCard> {
                 IconButton(
                   tooltip: 'Log format',
                   icon: const Icon(Icons.info_outline),
-                  onPressed: () => showSynchroLogFormat(context),
+                  onPressed: () => showSyncLogFormat(context),
                 ),
                 IconButton(
                   tooltip: 'Copy',

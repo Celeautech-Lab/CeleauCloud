@@ -15,7 +15,7 @@ library;
 import 'dart:convert';
 
 import 'health.dart';
-import '../parity/synchro_log.dart';
+import '../parity/sync_log.dart';
 
 /// How long an alert marked read stays quiet while its condition persists.
 const alertReraiseAfter = Duration(hours: 24);
@@ -254,7 +254,7 @@ List<AlertCandidate> conditionsOf(List<HealthAlert> alerts) => [
 /// each, whenever the journal is read (a night that happened with the app
 /// closed is found at the next opening). [clock] turns the Pi's wall times
 /// into instants.
-List<AlertCandidate> eventsOfJournal(List<SynchroRun> runs, PiClock clock) {
+List<AlertCandidate> eventsOfJournal(List<SyncRun> runs, PiClock clock) {
   final events = <AlertCandidate>[];
   for (final run in runs) {
     final at = clock.instant(run.start);
@@ -263,8 +263,8 @@ List<AlertCandidate> eventsOfJournal(List<SynchroRun> runs, PiClock clock) {
       final stamp = run.start.toIso8601String();
       final code = e.code == null || e.code!.isEmpty ? '' : ' (${e.code})';
       switch (e.kind) {
-        case SynchroKind.sync:
-          final unreachable = (e.code ?? '').contains('injoignable');
+        case SyncKind.sync:
+          final unreachable = e.code == serverUnreachableCode;
           events.add(
             AlertCandidate(
               key: 'journal|$stamp|sync',
@@ -276,7 +276,7 @@ List<AlertCandidate> eventsOfJournal(List<SynchroRun> runs, PiClock clock) {
               at: at,
             ),
           );
-        case SynchroKind.scrub:
+        case SyncKind.scrub:
           events.add(
             AlertCandidate(
               key: 'journal|$stamp|scrub',
@@ -285,7 +285,7 @@ List<AlertCandidate> eventsOfJournal(List<SynchroRun> runs, PiClock clock) {
               at: at,
             ),
           );
-        case SynchroKind.smart:
+        case SyncKind.smart:
           events.add(
             AlertCandidate(
               key:
@@ -299,7 +299,7 @@ List<AlertCandidate> eventsOfJournal(List<SynchroRun> runs, PiClock clock) {
               at: at,
             ),
           );
-        case SynchroKind.disk:
+        case SyncKind.disk:
           events.add(
             AlertCandidate(
               key: 'journal|$stamp|disk|${e.subject}',

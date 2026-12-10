@@ -124,6 +124,8 @@ tick
 check "no configuration means disabled" "$(status state)" "disabled"
 
 reset
+# The $(...) must reach the file as text.
+# shellcheck disable=SC2016
 printf 'ENABLED=1\r\nIDLE_MINUTES=1\r\nDRY_RUN=1\r\nSSH_PORT=$(touch %s/pwned)\n' "$tmp" >"$tmp/conf"
 tick
 tick

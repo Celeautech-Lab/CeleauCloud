@@ -84,8 +84,8 @@ ssh-copy-id -i ~/.ssh/celeaucloud.pub nas-user@100.x.y.z     # once per device
 
 In the *SnapRAID sync* step (later: **Dashboard › ⋮ of the Raspberry Pi card › Sync script**), with absolute paths or `~/…`:
 
-* *SnapRAID sync script*: for example `/usr/local/bin/synchro_nuit.sh`;
-* *Sync log file (synchro.log)*: the `LOG_FILE` of [`synchro.conf`](02-raspberry-pi.md#every-key-of-synchroconf), **written the same way**;
+* *SnapRAID sync script*: for example `/usr/local/bin/night_sync.sh`;
+* *Sync log file (night_sync.log)*: the `LOG_FILE` of [`night_sync.conf`](02-raspberry-pi.md#every-key-of-night_syncconf), **written the same way**;
 * *Run the Pi script as root*: only if your script needs it;
 * *Schedule lives in the root crontab*: if the job is in `sudo crontab -e`.
 

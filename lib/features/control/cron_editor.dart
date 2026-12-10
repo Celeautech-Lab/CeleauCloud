@@ -448,7 +448,7 @@ class _CronJobDialogState extends State<CronJobDialog> {
                 maxLines: 3,
                 decoration: const InputDecoration(
                   labelText: 'Command',
-                  helperText: 'Defaults to the sync script, output appended to synchro.log',
+                  helperText: 'Defaults to the sync script, output appended to the sync log',
                 ),
               ),
               const SizedBox(height: 8),

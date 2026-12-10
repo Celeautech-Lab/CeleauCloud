@@ -9,9 +9,9 @@ import '../../core/widgets/common.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../providers/express_sync_provider.dart';
 import '../../providers/settings_provider.dart';
-import '../../providers/synchro_provider.dart';
+import '../../providers/sync_provider.dart';
 import '../../providers/wake_provider.dart';
-import '../../services/parity/synchro_log.dart';
+import '../../services/parity/sync_log.dart';
 import '../../services/snapraid/snapraid_status.dart';
 import '../../services/ssh/ssh_errors.dart';
 import '../../services/wake/wake_service.dart';
@@ -26,17 +26,17 @@ class SnapraidStatusCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final settings = ref.watch(settingsProvider);
-    final journal = ref.watch(synchroProvider);
+    final journal = ref.watch(syncJournalProvider);
     final scrub = ref.watch(scrubStatusProvider);
     final busy = journal.isLoading || scrub.isLoading;
 
     final summary = journal.value == null
         ? null
-        : summarizeSynchro(journal.value!.runs);
+        : summarizeSync(journal.value!.runs);
     final clock = journal.value?.clock;
     final now = DateTime.now().toUtc();
 
-    String when(SynchroEvent? e) {
+    String when(SyncEvent? e) {
       if (e == null || clock == null) return 'none recorded';
       final age = now.difference(clock.instant(e.at));
       return '${formatDateTime(e.at, seconds: false)} · ${_ago(age)} ago';
@@ -65,7 +65,7 @@ class SnapraidStatusCard extends ConsumerWidget {
         onPressed: busy
             ? null
             : () {
-                ref.invalidate(synchroProvider);
+                ref.invalidate(syncJournalProvider);
                 ref.invalidate(scrubStatusProvider);
               },
       ),
@@ -178,7 +178,7 @@ class SnapraidStatusCard extends ConsumerWidget {
     );
   }
 
-  static String _code(SynchroEvent e) =>
+  static String _code(SyncEvent e) =>
       e.code == null || e.code!.isEmpty ? '' : ' (${e.code})';
 
   static String _ago(Duration d) {

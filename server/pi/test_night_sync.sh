@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
-# Tests synchro_nuit.sh with a fake ssh, wakeonlan, sleep and flock.
-# Run: bash server/pi/test_synchro_nuit.sh
+# Tests night_sync.sh with a fake ssh, wakeonlan, sleep and flock.
+# Run: bash server/pi/test_night_sync.sh
 
 set -u
 here=$(cd "$(dirname "$0")" && pwd)
@@ -50,7 +50,7 @@ chmod +x "$tmp/bin/"*
 
 export FAKE=$tmp
 export PATH="$tmp/bin:$PATH"
-export CELEAU_SYNC_CONF=$tmp/synchro.conf
+export CELEAU_SYNC_CONF=$tmp/night_sync.conf
 
 failures=0
 check() {
@@ -76,11 +76,11 @@ reset() {
     echo 'WAKE_WAIT_MAX=9'
     echo 'WAKE_POLL=3'
     for line in "$@"; do echo "$line"; done
-  } >"$tmp/synchro.conf"
+  } >"$tmp/night_sync.conf"
   rmdir "$tmp/lock.d" 2>/dev/null
 }
 
-run() { bash "$here/synchro_nuit.sh" >"$tmp/stdout" 2>"$tmp/stderr"; echo $?; }
+run() { bash "$here/night_sync.sh" >"$tmp/stdout" 2>"$tmp/stderr"; echo $?; }
 log() { cat "$tmp/log" 2>/dev/null; }
 count() {
   [ -f "$tmp/${2:-calls}" ] || { echo 0; return; }
@@ -138,7 +138,7 @@ reset
 export FAKE_DOWN_TRIES=9999
 check "an unreachable NAS: exit code" "$(run)" "1"
 check "journal of an unreachable NAS" "$(lines)" "=== DATE start ===
-sync FAILED (serveur injoignable)
+sync FAILED (server unreachable)
 === DATE end ==="
 check "it woke it" "$(cat "$tmp/wake")" "AA:BB:CC:DD:EE:FF"
 check "WAKE_WAIT_MAX / WAKE_POLL = 3 tries, plus the first probe" "$(cat "$tmp/probes")" "4"
@@ -266,13 +266,91 @@ check "a verdict counts, whatever the exit code of smartctl" "$(log | grep -c '^
 
 # A bad config is an error, not a silent night.
 reset
-rm "$tmp/synchro.conf"
+rm "$tmp/night_sync.conf"
 check "no config file" "$(run)" "2"
 check "…and says so" "$(grep -c 'cannot read' "$tmp/stderr")" "1"
 reset
-sed -i '/NAS_MAC/d' "$tmp/synchro.conf"
+sed -i '/NAS_MAC/d' "$tmp/night_sync.conf"
 check "no MAC address" "$(run)" "2"
 check "…and says which key" "$(grep -c 'NAS_MAC' "$tmp/stderr")" "1"
+
+# Where the settings come from. A copy of the script reads them under $tmp
+# instead of /etc/celeau, installed under the name CeleauCloud 3.0 used: the
+# name of the file must not matter.
+mkdir -p "$tmp/etc" "$tmp/home"
+sed "s#/etc/celeau#$tmp/etc#g" "$here/night_sync.sh" >"$tmp/synchro_nuit.sh"
+# Settings of one run; $1 is the file, the other arguments are extra lines.
+conf() {
+  file=$1
+  shift
+  {
+    echo 'NAS_SSH="nas-user@100.64.0.1"'
+    echo 'NAS_MAC="AA:BB:CC:DD:EE:FF"'
+    echo "LOCK_FILE=\"$tmp/lock\""
+    echo "SCRUB_DAY=$other"
+    for line in "$@"; do echo "$line"; done
+  } >"$file"
+}
+installed() {
+  (
+    unset CELEAU_SYNC_CONF
+    HOME=$tmp/home bash "$tmp/synchro_nuit.sh" >"$tmp/stdout" 2>"$tmp/stderr"
+    echo $?
+  )
+}
+clean() {
+  reset
+  rm -f "${tmp:?}/etc/"* "${tmp:?}/home/"* "$tmp/new.log" "$tmp/old.log" "$tmp/env.log"
+}
+written() { [ -e "$1" ] && echo yes || echo no; }
+
+clean
+conf "$tmp/etc/night_sync.conf" "LOG_FILE=\"$tmp/new.log\""
+check "the new config path is read" "$(installed)" "0"
+check "…its journal is written" "$(written "$tmp/new.log")" "yes"
+
+clean
+conf "$tmp/etc/synchro.conf" "LOG_FILE=\"$tmp/old.log\""
+check "a 3.0 config is still read" "$(installed)" "0"
+check "…its journal is written" "$(written "$tmp/old.log")" "yes"
+
+clean
+conf "$tmp/etc/night_sync.conf" "LOG_FILE=\"$tmp/new.log\""
+conf "$tmp/etc/synchro.conf" "LOG_FILE=\"$tmp/old.log\""
+installed >/dev/null
+check "the new config wins over the old one" "$(written "$tmp/new.log")$(written "$tmp/old.log")" "yesno"
+
+clean
+conf "$tmp/etc/night_sync.conf" "LOG_FILE=\"$tmp/new.log\""
+conf "$tmp/env.conf" "LOG_FILE=\"$tmp/env.log\""
+(
+  export CELEAU_SYNC_CONF=$tmp/env.conf
+  HOME=$tmp/home bash "$tmp/synchro_nuit.sh" >/dev/null 2>&1
+)
+check "CELEAU_SYNC_CONF wins over both" "$(written "$tmp/env.log")$(written "$tmp/new.log")" "yesno"
+
+clean
+check "no config at all" "$(installed)" "2"
+check "…names the new path" "$(grep -c 'night_sync\.conf' "$tmp/stderr")" "1"
+
+# The journal when the config does not name one.
+clean
+conf "$tmp/etc/night_sync.conf"
+installed >/dev/null
+check "default journal of a new install" "$(written "$tmp/home/night_sync.log")$(written "$tmp/home/synchro.log")" "yesno"
+
+clean
+conf "$tmp/etc/night_sync.conf"
+echo "from 3.0" >"$tmp/home/synchro.log"
+installed >/dev/null
+check "an existing 3.0 journal goes on" "$(written "$tmp/home/night_sync.log")" "no"
+check "…appended to" "$(grep -c 'start ===' "$tmp/home/synchro.log")" "1"
+
+clean
+conf "$tmp/etc/synchro.conf"
+installed >/dev/null
+check "a 3.0 config keeps the 3.0 journal name" "$(written "$tmp/home/night_sync.log")$(written "$tmp/home/synchro.log")" "noyes"
+
 
 if [ "$failures" = 0 ]; then
   echo "All night sync tests passed."

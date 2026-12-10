@@ -138,6 +138,8 @@ ios/Runner/GeneratedPluginRegistrant.*
 # Real configuration of the Pi / NAS scripts (only the *.example files go in git)
 # ==============================================================================
 server/**/wake.env
+server/**/night_sync.conf
+# Name used by CeleauCloud 3.0
 server/**/synchro.conf
 server/**/*.local
 celeau-wake.override.conf

@@ -4,7 +4,7 @@ import '../services/health/alert_book.dart';
 import 'core_providers.dart';
 import 'health_provider.dart';
 import 'session_provider.dart';
-import 'synchro_provider.dart';
+import 'sync_provider.dart';
 
 const _storeKey = 'alerts_v1';
 
@@ -76,7 +76,7 @@ final alertsFeedProvider = Provider<void>((ref) {
   if (!ref.watch(isAdminProvider)) return;
   void feed() {
     final health = ref.read(healthProvider).value;
-    final journal = ref.read(synchroProvider).value;
+    final journal = ref.read(syncJournalProvider).value;
     final events = journal == null
         ? const <AlertCandidate>[]
         : eventsOfJournal(journal.runs, journal.clock);
@@ -90,5 +90,5 @@ final alertsFeedProvider = Provider<void>((ref) {
   }
 
   ref.listen(healthProvider, (_, _) => Future(feed), fireImmediately: true);
-  ref.listen(synchroProvider, (_, _) => Future(feed));
+  ref.listen(syncJournalProvider, (_, _) => Future(feed));
 });

@@ -1,6 +1,6 @@
 import 'package:celeau_cloud/services/health/alert_book.dart';
 import 'package:celeau_cloud/services/health/health.dart';
-import 'package:celeau_cloud/services/parity/synchro_log.dart';
+import 'package:celeau_cloud/services/parity/sync_log.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 AlertCandidate cond(String key, [String message = 'm']) =>
@@ -141,7 +141,7 @@ void main() {
     });
 
     test('the journal gives dated events, found even after nights with the app closed', () {
-      final runs = parseSynchroLog('''
+      final runs = parseSyncLog('''
 === 2030-01-08 03:00:01 start ===
 sync FAILED (serveur injoignable)
 === 2030-01-08 03:15:00 end ===
@@ -173,8 +173,22 @@ scrub OK
       expect(book.entries, hasLength(4));
     });
 
+    test('an unreachable NAS is known in the old and the new wording', () {
+      for (final wording in ['server unreachable', 'serveur injoignable']) {
+        final runs = parseSyncLog(
+          '=== 2030-01-08 03:00:01 start ===\n'
+          'sync FAILED ($wording)\n'
+          '=== 2030-01-08 03:15:00 end ===\n',
+        );
+        expect(runs.single.events.single.code, serverUnreachableCode);
+        final event = eventsOfJournal(runs, const PiClock(Duration.zero)).single;
+        expect(event.origin, 'NAS unreachable');
+        expect(event.severity, AlertSeverity.critical);
+      }
+    });
+
     test('a disk that could not be read is an alert, not silence', () {
-      final runs = parseSynchroLog('''
+      final runs = parseSyncLog('''
 === 2030-01-09 03:00:01 start ===
 sync OK
 disk UNREADABLE /srv/pool

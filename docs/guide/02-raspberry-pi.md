@@ -42,9 +42,9 @@ Everything is in [`server/pi/`](../../server/pi/):
 
 | File | What |
 | --- | --- |
-| `synchro_nuit.sh`, `synchro.conf.example` | night SnapRAID sync |
+| `night_sync.sh`, `night_sync.conf.example` | night SnapRAID sync |
 | `wake_api.py`, `celeau-wake.service`, `celeau-wake.override.conf.example`, `wake.env.example` | wake service |
-| `test_synchro_nuit.sh` | tests of the night script |
+| `test_night_sync.sh` | tests of the night script |
 
 **On your computer**, from a clone of this repository:
 
@@ -101,16 +101,18 @@ The night script calls `wakeonlan`. The wake service needs no tool: it sends the
 ```bash
 cd ~/celeau-pi
 sudo install -d -m 755 /etc/celeau
-sudo install -m 755 synchro_nuit.sh /usr/local/bin/synchro_nuit.sh
-sudo install -m 600 synchro.conf.example /etc/celeau/synchro.conf   # then edit it
-sudo chown pi-user /etc/celeau/synchro.conf                         # the user cron runs as
-mkdir -p ~/scripts                                                  # folder of LOG_FILE
-nano /etc/celeau/synchro.conf
+sudo install -m 755 night_sync.sh /usr/local/bin/night_sync.sh
+sudo install -m 600 night_sync.conf.example /etc/celeau/night_sync.conf   # then edit it
+sudo chown pi-user /etc/celeau/night_sync.conf                            # the user cron runs as
+mkdir -p ~/scripts                                                        # folder of LOG_FILE
+nano /etc/celeau/night_sync.conf
 ```
 
 ✅ Check: `NAS_SSH`, `NAS_MAC`, `SNAPRAID_CONF` and `LOG_FILE` hold your own values.
 
-### Every key of synchro.conf
+> **Already running CeleauCloud 3.0?** Skip this step: see [upgrading from v3.0](#upgrading-from-v30-the-old-names-keep-working).
+
+### Every key of night_sync.conf
 
 The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `NAS_SSH` and `NAS_MAC` are mandatory.
 
@@ -120,7 +122,7 @@ The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `
 | `NAS_MAC` | none | MAC address of the NAS, for Wake-on-LAN. |
 | `SNAPRAID_CONF` | `/etc/snapraid.conf` | SnapRAID configuration **on the NAS**. No spaces. With OMV, set it to the file under `/etc/snapraid/`. |
 | `SNAPRAID_CMD` | `sudo -n snapraid` | How to run SnapRAID there. |
-| `LOG_FILE` | `$HOME/synchro.log` | The journal the app reads. Its folder must exist. |
+| `LOG_FILE` | `$HOME/night_sync.log` | The journal the app reads. Its folder must exist. |
 | `SSH_KEY` | empty | Private key `ssh` must use (`-i`). Empty: the default keys of the user. Set it if the script runs as another user, root included. |
 | `SSH_OPTS` | `-o BatchMode=yes -o ConnectTimeout=5` | Other `ssh` options. |
 | `WAKE_WAIT_MAX` | `900` | Seconds to wait for the NAS to answer `ssh` after waking it. |
@@ -129,7 +131,7 @@ The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `
 | `NAS_POWEROFF_CMD` | `sudo -n systemctl poweroff` | Command used with `no`. |
 | `SCRUB_DAY` | `7` | Weekly scrub after a good sync: `1` Monday … `7` Sunday, `0` never. |
 | `SCRUB_ARGS` | `-p 5 -o 10` | 5 % of the array, blocks at least 10 days old. |
-| `LOCK_FILE` | `${TMPDIR:-/tmp}/celeau-synchro.lock` | Prevents two runs at once. |
+| `LOCK_FILE` | `${TMPDIR:-/tmp}/celeau-synchro.lock` | Prevents two runs at once. The default keeps its 3.0 name, so that an old and a new copy of the script never run together. |
 | `LOCK_METHOD` | `auto` | `auto` uses `flock`; `dir` locks with a folder. |
 | `DISK_MOUNTS` | empty | Mount points **on the NAS** to watch, space separated (no space inside a path), for example `/srv/mergerfs/pool`. |
 | `DISK_FULL_PERCENT` | `90` | From this use, a `disk FULL` line is written. |
@@ -138,7 +140,7 @@ The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `
 **`CELEAU_SYNC_CONF`** is an environment variable, not a key: it points the script at another configuration, to try one without touching the real one:
 
 ```bash
-CELEAU_SYNC_CONF=~/synchro-test.conf /usr/local/bin/synchro_nuit.sh
+CELEAU_SYNC_CONF=~/night-sync-test.conf /usr/local/bin/night_sync.sh
 ```
 
 Careful: such a test still wakes the NAS and syncs; give the test file its own `LOG_FILE`.
@@ -147,7 +149,7 @@ Careful: such a test still wakes the NAS and syncs; give the test file its own `
 
 * takes a lock, so that two runs never overlap;
 * writes `=== <date> start ===`;
-* if the NAS answers `ssh exit`, it is **not woken**; otherwise `wakeonlan <MAC>`, then it asks `ssh exit` again until `WAKE_WAIT_MAX`, and if the NAS never answers writes `sync FAILED (serveur injoignable)` (the script's wording, French for "server unreachable");
+* if the NAS answers `ssh exit`, it is **not woken**; otherwise `wakeonlan <MAC>`, then it asks `ssh exit` again until `WAKE_WAIT_MAX`, and if the NAS never answers writes `sync FAILED (server unreachable)`;
 * runs `snapraid -c <config> sync` on the NAS: `sync OK` or `sync FAILED (<code>)`;
 * on `SCRUB_DAY`, after a good sync, a small scrub: `scrub OK` or `scrub FAILED (<code>)`;
 * checks `DISK_MOUNTS` and `SMART_DISKS`;
@@ -159,11 +161,11 @@ Exit code: `0` all good (also when another run was already going), `1` a sync or
 ### Test it by hand
 
 ```bash
-/usr/local/bin/synchro_nuit.sh; echo "exit $?"
-tail -n 20 ~/scripts/synchro.log
+/usr/local/bin/night_sync.sh; echo "exit $?"
+tail -n 20 ~/scripts/night_sync.log
 ```
 
-Try it once with the NAS on and once with the NAS off. The script's own tests (fake `ssh` and `wakeonlan`): `bash server/pi/test_synchro_nuit.sh`.
+Try it once with the NAS on and once with the NAS off. The script's own tests (fake `ssh` and `wakeonlan`): `bash server/pi/test_night_sync.sh`.
 
 ✅ Check: it prints `exit 0`, and the log ends with `sync OK` and an `end` line.
 
@@ -174,14 +176,14 @@ Try it once with the NAS on and once with the NAS off. The script's own tests (f
 `crontab -e` as `pi-user` (the owner of the configuration and of the SSH key):
 
 ```
-30 3 * * * /usr/local/bin/synchro_nuit.sh
+30 3 * * * /usr/local/bin/night_sync.sh
 ```
 
 Or let CeleauCloud do it later: *SnapRAID › Nightly sync schedule* writes `<script> >> <log> 2>&1` in the crontab. You tell the app where the script and the log are in [step 4](04-first-setup.md#46-snapraid-sync-paths).
 
 ✅ Check: `crontab -l` shows the job (or you will add it from the app).
 
-### Format of synchro.log
+### Format of the sync log
 
 The app reads these lines (times are the Pi's local time; any other line is ignored). It also shows this list in *Sync script › Format of the sync log*.
 
@@ -196,7 +198,7 @@ disk UNREADABLE <mount point>          (df gave nothing)
 === YYYY-MM-DD HH:MM:SS end ===
 ```
 
-* `<code>` is the exit code, or a few words (`sync FAILED (serveur injoignable)`).
+* `<code>` is the exit code, or a few words (`sync FAILED (server unreachable)`).
 * A run without an `end` line was cut short.
 * `smart WARNING` means a failed health verdict, or attribute 5, 197 or 198 above zero.
 * `smart UNREADABLE` / `disk UNREADABLE`: a listed disk or mount point could not be read at all (wrong name, `smartctl` missing, no `sudo`, a disk that does not answer). It is shown as an alert: silence only ever means that the check was made.
@@ -208,10 +210,31 @@ disk UNREADABLE <mount point>          (df gave nothing)
 After an update of CeleauCloud, copy `server/pi/` again and reinstall (your configuration files are not touched):
 
 ```bash
-sudo install -m 755 synchro_nuit.sh /usr/local/bin/synchro_nuit.sh
+sudo install -m 755 night_sync.sh /usr/local/bin/night_sync.sh   # 3.0: see below
 sudo install -m 755 wake_api.py /usr/local/lib/celeau/wake_api.py
 sudo systemctl restart celeau-wake
 ```
+
+### Upgrading from v3.0: the old names keep working
+
+CeleauCloud 3.1 renamed the night script and its files to English names. **A Pi set up with 3.0 needs no change**: the script it already runs, its configuration, its journal and the paths typed in the app stay valid, and the app still understands the line the 3.0 script writes when the NAS does not answer.
+
+| 3.0 name | Name from 3.1 |
+| --- | --- |
+| `synchro_nuit.sh` | `night_sync.sh` |
+| `synchro.conf.example` | `night_sync.conf.example` |
+| `/etc/celeau/synchro.conf` | `/etc/celeau/night_sync.conf` |
+| `synchro.log` | `night_sync.log` |
+
+To only take the new version of the script, install it over the old one, so that the crontab and the app need no change:
+
+```bash
+sudo install -m 755 night_sync.sh /usr/local/bin/synchro_nuit.sh   # the path your crontab uses
+```
+
+It reads `/etc/celeau/night_sync.conf` and, when that file does not exist, `/etc/celeau/synchro.conf`. Without `LOG_FILE` in the configuration, it keeps writing to an existing `~/synchro.log`.
+
+If you prefer the new names everywhere, install it as `night_sync.sh`, then change the crontab line and, in the app, the script path of *Dashboard › ⋮ Raspberry Pi › Sync script*. Renaming the configuration and the journal is optional; if you rename the journal, change `LOG_FILE` and the app's *Sync log file* together.
 
 ## 2.8 Wake service
 
@@ -345,8 +368,8 @@ Later, once the app is set up ([step 4](04-first-setup.md)):
 
 | Symptom | Fix |
 | --- | --- |
-| `synchro_nuit: cannot read …` | The configuration file is not readable by the user that runs the script (`chown`). |
-| `sync FAILED (serveur injoignable)` while the NAS is on | The unattended `ssh` fails: run `ssh -o BatchMode=yes <NAS_SSH> exit` as the same user (unknown host key, key not authorised). |
+| `night_sync: cannot read …` | The configuration file is not readable by the user that runs the script (`chown`). |
+| `sync FAILED (server unreachable)` while the NAS is on | The unattended `ssh` fails: run `ssh -o BatchMode=yes <NAS_SSH> exit` as the same user (unknown host key, key not authorised). |
 | `sync FAILED (<code>)` | Run the same `snapraid` command by hand: missing `sudo` rule, wrong `SNAPRAID_CONF`, a disk not mounted, or SnapRAID asking for `--force-empty` (see [Force sync](06-everyday-use.md#68-snapraid-and-express-sync)). |
 | The wake request is sent but the NAS stays off | Wake-on-LAN disabled in the BIOS or on the card, wrong MAC, wrong `BROADCAST`, or the Pi is not on the same LAN segment. |
 | `/status` says `down` while the NAS is on | `NAS_PORT` is not reachable on `NAS_IP` (loopback-only FileBrowser: use `443`). |

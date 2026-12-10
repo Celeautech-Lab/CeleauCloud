@@ -1,5 +1,6 @@
-/// `synchro.log`, the journal of the night script of the Raspberry Pi
-/// (`server/pi/synchro_nuit.sh`).
+/// `night_sync.log`, the journal of the night script of the Raspberry Pi
+/// (`server/pi/night_sync.sh`). A Pi set up with CeleauCloud 3.0 keeps its
+/// former file names: the app reads whatever file the settings name.
 ///
 /// One run per night, between two marker lines (times are the Pi's local
 /// time):
@@ -19,7 +20,7 @@
 library;
 
 /// The exact format, as shown in the app and in docs/guide/02-raspberry-pi.md.
-const synchroLogFormatHelp =
+const syncLogFormatHelp =
     '''
 === YYYY-MM-DD HH:MM:SS start ===
 sync OK
@@ -32,11 +33,21 @@ disk FULL <mount point> <percent>
 disk UNREADABLE <mount point>
 === YYYY-MM-DD HH:MM:SS end ===''';
 
-/// What a line of the log reports.
-enum SynchroKind { sync, scrub, smart, disk }
+/// What the night script writes when the NAS never answered.
+const serverUnreachableCode = 'server unreachable';
 
-class SynchroEvent {
-  const SynchroEvent({
+/// What the script of CeleauCloud 3.0 wrote, in French. Existing journals, and
+/// the Pis still running that script, must keep being understood.
+const _legacyUnreachableCode = 'serveur injoignable';
+
+String? _normalisedCode(String? code) =>
+    code == _legacyUnreachableCode ? serverUnreachableCode : code;
+
+/// What a line of the log reports.
+enum SyncKind { sync, scrub, smart, disk }
+
+class SyncEvent {
+  const SyncEvent({
     required this.kind,
     required this.ok,
     required this.at,
@@ -46,7 +57,7 @@ class SynchroEvent {
     this.unreadable = false,
   });
 
-  final SynchroKind kind;
+  final SyncKind kind;
 
   /// `sync OK` and `scrub OK`; false for a failure, a warning, a full disk or
   /// one that could not be read.
@@ -55,11 +66,11 @@ class SynchroEvent {
   /// The `smart` or `disk` [subject] could not be read: nothing is known of it.
   final bool unreadable;
 
-  /// Start of the run that wrote it (Pi wall clock, see [SynchroRun.start]).
+  /// Start of the run that wrote it (Pi wall clock, see [SyncRun.start]).
   final DateTime at;
 
   /// What follows `FAILED`, between parentheses: a number, or a few words
-  /// (`serveur injoignable`).
+  /// ([serverUnreachableCode]).
   final String? code;
 
   /// The disk (`smart`) or the mount point (`disk`).
@@ -69,15 +80,15 @@ class SynchroEvent {
   final String detail;
 }
 
-class SynchroRun {
-  const SynchroRun({required this.start, this.end, this.events = const []});
+class SyncRun {
+  const SyncRun({required this.start, this.end, this.events = const []});
 
   /// Wall clock of the Pi as written in the log, carried by a UTC [DateTime]
   /// so it does not depend on the time zone of this device: convert with
   /// [PiClock.instant] before comparing it with the present.
   final DateTime start;
   final DateTime? end;
-  final List<SynchroEvent> events;
+  final List<SyncEvent> events;
 }
 
 /// The Pi's UTC offset, to turn the wall-clock times of its log into instants.
@@ -108,19 +119,19 @@ final _unreadable = RegExp(r'^(smart|disk) UNREADABLE (\S+)');
 
 /// The runs of [log], oldest first. Lines before the first `start` marker are
 /// ignored: they belong to a run whose beginning was cut off.
-List<SynchroRun> parseSynchroLog(String log) {
-  final runs = <SynchroRun>[];
+List<SyncRun> parseSyncLog(String log) {
+  final runs = <SyncRun>[];
   DateTime? start;
   DateTime? end;
-  var events = <SynchroEvent>[];
+  var events = <SyncEvent>[];
 
   void close() {
     if (start != null) {
-      runs.add(SynchroRun(start: start!, end: end, events: events));
+      runs.add(SyncRun(start: start!, end: end, events: events));
     }
     start = null;
     end = null;
-    events = <SynchroEvent>[];
+    events = <SyncEvent>[];
   }
 
   for (final raw in log.replaceAll('\r', '').split('\n')) {
@@ -148,8 +159,8 @@ List<SynchroRun> parseSynchroLog(String log) {
     final unreadable = _unreadable.firstMatch(line);
     if (unreadable != null) {
       events.add(
-        SynchroEvent(
-          kind: unreadable[1] == 'smart' ? SynchroKind.smart : SynchroKind.disk,
+        SyncEvent(
+          kind: unreadable[1] == 'smart' ? SyncKind.smart : SyncKind.disk,
           ok: false,
           at: at,
           subject: unreadable[2]!,
@@ -161,8 +172,8 @@ List<SynchroRun> parseSynchroLog(String log) {
     final smart = _smart.firstMatch(line);
     if (smart != null) {
       events.add(
-        SynchroEvent(
-          kind: SynchroKind.smart,
+        SyncEvent(
+          kind: SyncKind.smart,
           ok: false,
           at: at,
           subject: smart[2]!,
@@ -174,8 +185,8 @@ List<SynchroRun> parseSynchroLog(String log) {
     final disk = _disk.firstMatch(line);
     if (disk != null) {
       events.add(
-        SynchroEvent(
-          kind: SynchroKind.disk,
+        SyncEvent(
+          kind: SyncKind.disk,
           ok: false,
           at: at,
           subject: disk[1]!,
@@ -187,11 +198,13 @@ List<SynchroRun> parseSynchroLog(String log) {
     final outcome = _outcome.firstMatch(line);
     if (outcome != null) {
       events.add(
-        SynchroEvent(
-          kind: outcome[1] == 'sync' ? SynchroKind.sync : SynchroKind.scrub,
+        SyncEvent(
+          kind: outcome[1] == 'sync' ? SyncKind.sync : SyncKind.scrub,
           ok: outcome[2] == 'OK',
           at: at,
-          code: outcome[2] == 'OK' ? null : outcome[3]?.trim(),
+          code: outcome[2] == 'OK'
+              ? null
+              : _normalisedCode(outcome[3]?.trim()),
         ),
       );
     }
@@ -201,18 +214,18 @@ List<SynchroRun> parseSynchroLog(String log) {
 }
 
 /// What the SnapRAID page shows about the night script.
-class SynchroSummary {
-  const SynchroSummary({
+class SyncSummary {
+  const SyncSummary({
     this.lastSyncOk,
     this.lastSyncFailure,
     this.lastScrubOk,
     this.lastScrubFailure,
   });
 
-  final SynchroEvent? lastSyncOk;
-  final SynchroEvent? lastSyncFailure;
-  final SynchroEvent? lastScrubOk;
-  final SynchroEvent? lastScrubFailure;
+  final SyncEvent? lastSyncOk;
+  final SyncEvent? lastSyncFailure;
+  final SyncEvent? lastScrubOk;
+  final SyncEvent? lastScrubFailure;
 
   /// The last failure is only worth showing while no later run succeeded.
   bool get syncFailureIsCurrent =>
@@ -220,25 +233,25 @@ class SynchroSummary {
       (lastSyncOk == null || lastSyncFailure!.at.isAfter(lastSyncOk!.at));
 }
 
-SynchroSummary summarizeSynchro(List<SynchroRun> runs) {
-  SynchroEvent? syncOk, syncFailure, scrubOk, scrubFailure;
+SyncSummary summarizeSync(List<SyncRun> runs) {
+  SyncEvent? syncOk, syncFailure, scrubOk, scrubFailure;
   for (final run in runs) {
     for (final e in run.events) {
       switch ((e.kind, e.ok)) {
-        case (SynchroKind.sync, true):
+        case (SyncKind.sync, true):
           syncOk = e;
-        case (SynchroKind.sync, false):
+        case (SyncKind.sync, false):
           syncFailure = e;
-        case (SynchroKind.scrub, true):
+        case (SyncKind.scrub, true):
           scrubOk = e;
-        case (SynchroKind.scrub, false):
+        case (SyncKind.scrub, false):
           scrubFailure = e;
         case _:
           break;
       }
     }
   }
-  return SynchroSummary(
+  return SyncSummary(
     lastSyncOk: syncOk,
     lastSyncFailure: syncFailure,
     lastScrubOk: scrubOk,

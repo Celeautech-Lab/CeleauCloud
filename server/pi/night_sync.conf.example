@@ -1,5 +1,5 @@
-# Settings of synchro_nuit.sh, read as a shell file.
-# Copy to /etc/celeau/synchro.conf (or point CELEAU_SYNC_CONF at your own) and
+# Settings of night_sync.sh, read as a shell file.
+# Copy to /etc/celeau/night_sync.conf (or point CELEAU_SYNC_CONF at your own) and
 # change every value: the ones below are made up. Keep this file out of git.
 
 # The NAS as ssh reaches it: user@address (its Tailscale address or MagicDNS
@@ -16,15 +16,15 @@ SNAPRAID_CONF="/etc/snapraid.conf"
 SNAPRAID_CMD="sudo -n snapraid"
 
 # The journal the CeleauCloud app reads (Dashboard > Raspberry Pi > Sync
-# script: "Path of synchro.log").
-LOG_FILE="/home/pi/scripts/synchro.log"
+# script: "Sync log file (night_sync.log)").
+LOG_FILE="/home/pi/scripts/night_sync.log"
 
 # Optional: a private key for ssh, and other ssh options.
 #SSH_KEY="/home/pi/.ssh/id_ed25519"
 #SSH_OPTS="-o BatchMode=yes -o ConnectTimeout=5"
 
 # How long to wait for the NAS to answer ssh after waking it (seconds), and
-# how often to ask. After the delay: "sync FAILED (serveur injoignable)".
+# how often to ask. After the delay: "sync FAILED (server unreachable)".
 #WAKE_WAIT_MAX=900
 #WAKE_POLL=3
 
@@ -41,7 +41,8 @@ AUTOSHUTDOWN_INSTALLED="yes"
 SCRUB_DAY=7
 #SCRUB_ARGS="-p 5 -o 10"
 
-# One run at a time.
+# One run at a time. The default keeps the name used by CeleauCloud 3.0, so an
+# old and a new copy of the script never run together.
 #LOCK_FILE="/tmp/celeau-synchro.lock"
 # "auto" uses flock; "dir" locks with a folder (no flock installed).
 #LOCK_METHOD="auto"

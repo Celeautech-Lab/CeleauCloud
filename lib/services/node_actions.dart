@@ -5,7 +5,7 @@ import '../data/models/app_settings.dart';
 import '../data/models/log_entry.dart';
 import '../data/models/node.dart';
 import 'cron/crontab.dart';
-import 'parity/synchro_log.dart';
+import 'parity/sync_log.dart';
 import 'snapraid/snapraid_config.dart';
 import 'snapraid/snapraid_status.dart';
 import 'ssh/remote_command.dart';
@@ -166,14 +166,14 @@ class NodeActions {
   }
 
   /// The runs of the night journal of the Pi, with the Pi's UTC offset.
-  Future<({List<SynchroRun> runs, PiClock clock})> readSynchro({
+  Future<({List<SyncRun> runs, PiClock clock})> readSyncJournal({
     int lines = 2000,
   }) async {
     final text = await readSyncLog(lines: lines);
     final zone = await ssh.run(NodeKind.pi, 'date +%z');
     final clock = (zone.ok ? PiClock.parse(zone.stdout) : null) ??
         PiClock(DateTime.now().timeZoneOffset);
-    return (runs: parseSynchroLog(text), clock: clock);
+    return (runs: parseSyncLog(text), clock: clock);
   }
 
   /// Starts the Pi's sync script in the background (it survives the app being
@@ -200,7 +200,7 @@ class NodeActions {
   /// Last [lines] lines of the sync log on the Pi.
   Future<String> readSyncLog({int? lines}) async {
     final s = settings();
-    final path = _require(s.syncLogPath, 'path of synchro.log');
+    final path = _require(s.syncLogPath, 'path of the sync log');
     final n = lines ?? s.syncLogLines;
     final q = shPath(path);
     final command = n <= 0 ? 'cat -- $q' : 'tail -n $n -- $q';

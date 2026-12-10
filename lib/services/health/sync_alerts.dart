@@ -1,7 +1,7 @@
 /// Alerts drawn from the night script's journal and from `snapraid status`.
 library;
 
-import '../parity/synchro_log.dart';
+import '../parity/sync_log.dart';
 import '../snapraid/snapraid_status.dart';
 import 'health.dart';
 
@@ -24,7 +24,7 @@ String _wall(DateTime wall) {
 
 /// The last sync is too old, or the last one failed. [now] is an instant.
 List<HealthAlert> syncAlerts({
-  required SynchroSummary summary,
+  required SyncSummary summary,
   required PiClock clock,
   required DateTime now,
   int maxAgeHours = SyncLimits.syncMaxAgeHours,

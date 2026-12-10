@@ -111,7 +111,7 @@ void main() {
 
     test('names survive the double decoding of the server', () async {
       final target = File('${temp.path}/out.zip');
-      const names = ['a, b+c%.txt', 'sub dir/é & ?.pdf'];
+      const names = ['a, b+c%.txt', 'sub dir/ñ & ?.pdf'];
       await admin.downloadArchive(
         folder: '/docs',
         names: names,

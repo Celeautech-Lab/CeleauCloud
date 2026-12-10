@@ -3,7 +3,7 @@ import 'dart:io';
 import 'package:celeau_cloud/data/models/app_settings.dart';
 import 'package:celeau_cloud/services/health/sync_alerts.dart';
 import 'package:celeau_cloud/services/parity/parity.dart';
-import 'package:celeau_cloud/services/parity/synchro_log.dart';
+import 'package:celeau_cloud/services/parity/sync_log.dart';
 import 'package:celeau_cloud/services/snapraid/snapraid_config.dart';
 import 'package:celeau_cloud/services/snapraid/snapraid_status.dart';
 import 'package:flutter_test/flutter_test.dart';
@@ -38,9 +38,9 @@ sync FAILED
 ''';
 
 void main() {
-  group('synchro.log', () {
+  group('sync log', () {
     test('reads the runs, the outcomes and the codes', () {
-      final runs = parseSynchroLog(_log);
+      final runs = parseSyncLog(_log);
       expect(runs, hasLength(5));
       expect(runs.first.start, DateTime.utc(2030, 1, 1, 3));
       expect(runs.first.end, DateTime.utc(2030, 1, 1, 3, 20));
@@ -49,9 +49,9 @@ void main() {
 
       final second = runs[1].events;
       expect(second.map((e) => e.kind), [
-        SynchroKind.sync,
-        SynchroKind.smart,
-        SynchroKind.disk,
+        SyncKind.sync,
+        SyncKind.smart,
+        SyncKind.disk,
       ]);
       expect(second[0].ok, isFalse);
       expect(second[0].code, '2');
@@ -61,13 +61,14 @@ void main() {
       expect(second[2].detail, '93');
 
       // The code can be words.
-      expect(runs[2].events.single.code, 'serveur injoignable');
+      // Written by the 3.0 script: the app uses the same code for both.
+      expect(runs[2].events.single.code, serverUnreachableCode);
       // And can be missing.
       expect(runs.last.events.single.code, isNull);
     });
 
     test('reads the disks that could not be read', () {
-      final events = parseSynchroLog('''
+      final events = parseSyncLog('''
 === 2030-01-01 03:00:00 start ===
 smart UNREADABLE sda
 disk UNREADABLE /srv/example/data1
@@ -75,23 +76,23 @@ smart UNREADABLE
 === 2030-01-01 03:20:00 end ===
 ''').single.events;
       expect(events.map((e) => (e.kind, e.subject, e.ok, e.unreadable)), [
-        (SynchroKind.smart, 'sda', false, true),
-        (SynchroKind.disk, '/srv/example/data1', false, true),
+        (SyncKind.smart, 'sda', false, true),
+        (SyncKind.disk, '/srv/example/data1', false, true),
       ]);
-      expect(synchroLogFormatHelp, contains('smart UNREADABLE <disk>'));
-      expect(synchroLogFormatHelp, contains('disk UNREADABLE <mount point>'));
+      expect(syncLogFormatHelp, contains('smart UNREADABLE <disk>'));
+      expect(syncLogFormatHelp, contains('disk UNREADABLE <mount point>'));
     });
 
     test('summary: last success, last failure, still current or not', () {
-      final summary = summarizeSynchro(parseSynchroLog(_log));
+      final summary = summarizeSync(parseSyncLog(_log));
       expect(summary.lastSyncOk!.at, DateTime.utc(2030, 1, 4, 3));
       expect(summary.lastSyncFailure!.at, DateTime.utc(2030, 1, 5, 3));
       expect(summary.syncFailureIsCurrent, isTrue);
       expect(summary.lastScrubOk, isNull);
       expect(summary.lastScrubFailure!.code, '1');
 
-      final healed = summarizeSynchro(
-        parseSynchroLog(_log.split('=== 2030-01-05').first),
+      final healed = summarizeSync(
+        parseSyncLog(_log.split('=== 2030-01-05').first),
       );
       expect(healed.lastSyncFailure!.at, DateTime.utc(2030, 1, 3, 3));
       expect(healed.syncFailureIsCurrent, isFalse);
@@ -99,14 +100,14 @@ smart UNREADABLE
 
     test('scrub OK is not a sync OK, and the old reader still agrees', () {
       const log = '=== 2030-01-01 03:00:00 start ===\nscrub OK\n';
-      expect(summarizeSynchro(parseSynchroLog(log)).lastSyncOk, isNull);
-      expect(summarizeSynchro(parseSynchroLog(log)).lastScrubOk, isNotNull);
+      expect(summarizeSync(parseSyncLog(log)).lastSyncOk, isNull);
+      expect(summarizeSync(parseSyncLog(log)).lastScrubOk, isNotNull);
       expect(lastSuccessfulSyncStart(_log), '2030-01-04 03:00:00');
       expect(lastSuccessfulSyncStart(''), isNull);
     });
 
     test('lines before the first marker and CRLF are harmless', () {
-      final runs = parseSynchroLog(
+      final runs = parseSyncLog(
         'sync OK\r\n=== 2030-01-01 03:00:00 start ===\r\nsync OK\r\n',
       );
       expect(runs, hasLength(1));
@@ -130,11 +131,11 @@ smart UNREADABLE
     final now = DateTime.utc(2030, 1, 10, 12);
 
     test('a sync older than the limit raises an alert, a recent one none', () {
-      final old = summarizeSynchro(
-        parseSynchroLog('=== 2030-01-07 03:00:00 start ===\nsync OK\n'),
+      final old = summarizeSync(
+        parseSyncLog('=== 2030-01-07 03:00:00 start ===\nsync OK\n'),
       );
-      final fresh = summarizeSynchro(
-        parseSynchroLog('=== 2030-01-10 03:00:00 start ===\nsync OK\n'),
+      final fresh = summarizeSync(
+        parseSyncLog('=== 2030-01-10 03:00:00 start ===\nsync OK\n'),
       );
       expect(syncAlerts(summary: old, clock: clock, now: now), hasLength(1));
       expect(syncAlerts(summary: fresh, clock: clock, now: now), isEmpty);
@@ -145,7 +146,7 @@ smart UNREADABLE
       );
       expect(
         syncAlerts(
-          summary: summarizeSynchro(const []),
+          summary: summarizeSync(const []),
           clock: clock,
           now: now,
         ).single.message,
@@ -154,8 +155,8 @@ smart UNREADABLE
     });
 
     test('a failure of the last run is reported with its code', () {
-      final summary = summarizeSynchro(
-        parseSynchroLog(
+      final summary = summarizeSync(
+        parseSyncLog(
           '=== 2030-01-10 03:00:00 start ===\nsync FAILED (2)\n',
         ),
       );

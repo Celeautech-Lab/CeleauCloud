@@ -70,7 +70,7 @@ Versions follow [Semantic Versioning](https://semver.org/).
   with a *Versions* dialog to open or restore.
 - `server/pi/`: the wake service, its systemd unit and `DynamicUser=no`
   override, example environment file, and the night sync script
-  (`synchro_nuit.sh`: wake only if needed, weekly scrub, `disk FULL`,
+  (wake only if needed, weekly scrub, `disk FULL`,
   `smart WARNING` and `UNREADABLE` lines) with shell tests.
 - `SECURITY.md`; screenshots and project documents moved under `docs/`.
 

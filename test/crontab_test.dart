@@ -6,7 +6,7 @@ const _crontab = '''
 # m h  dom mon dow   command
 SHELL=/bin/bash
 MAILTO=""
-30 3 * * * /home/pi/scripts/snapraid_sync.sh >> /home/pi/scripts/synchro.log 2>&1
+30 3 * * * /home/pi/scripts/snapraid_sync.sh >> /home/pi/scripts/night_sync.log 2>&1
 #0 12 * * 0 /home/pi/scripts/snapraid_sync.sh
 @reboot /home/pi/scripts/boot.sh
 ''';
@@ -58,7 +58,7 @@ void main() {
         existing: job,
       );
       final text = updated.toText();
-      expect(text, contains('45 4 * * * /home/pi/scripts/snapraid_sync.sh >> /home/pi/scripts/synchro.log 2>&1'));
+      expect(text, contains('45 4 * * * /home/pi/scripts/snapraid_sync.sh >> /home/pi/scripts/night_sync.log 2>&1'));
       expect(text, isNot(contains('30 3 * * *')));
       expect(text, contains('MAILTO=""'));
       expect(text, contains('@reboot /home/pi/scripts/boot.sh'));

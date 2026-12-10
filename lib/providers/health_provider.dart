@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../data/models/node.dart';
 import '../services/health/health.dart';
 import '../services/health/sync_alerts.dart';
-import '../services/parity/synchro_log.dart';
+import '../services/parity/sync_log.dart';
 import '../services/snapraid/snapraid_status.dart';
 import '../services/storage/cloud_root.dart';
 import '../services/usb/usb_backup.dart';
@@ -13,7 +13,7 @@ import 'nodes_provider.dart';
 import 'session_provider.dart';
 import 'settings_provider.dart';
 import 'ssh_providers.dart';
-import 'synchro_provider.dart';
+import 'sync_provider.dart';
 
 /// NAS health alerts, and quotas that no longer fit. Null when not applicable
 /// (not an administrator, or nothing to check).
@@ -43,8 +43,8 @@ final healthProvider = FutureProvider<List<HealthAlert>?>((ref) async {
   final now = DateTime.now().toUtc();
   // The night journal of the Pi: a Pi that does not answer is not an alert of
   // the NAS (the journal is read again when the Pi is back).
-  final journal = await ref.read(synchroProvider.future).onError((_, _) => null);
-  final summary = journal == null ? null : summarizeSynchro(journal.runs);
+  final journal = await ref.read(syncJournalProvider.future).onError((_, _) => null);
+  final summary = journal == null ? null : summarizeSync(journal.runs);
   // The folder saved for the USB import must be the one FileBrowser serves.
   final rootCheck = compareCloudRoot(
     limits.cloudRootOnNas,

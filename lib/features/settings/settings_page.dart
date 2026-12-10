@@ -21,7 +21,7 @@ import '../../providers/wake_provider.dart';
 import '../wake/wake_settings_page.dart';
 import '../../services/config/config_bundle.dart';
 import '../backup/backup_page.dart';
-import '../control/synchro_log_format.dart';
+import '../control/sync_log_format.dart';
 import '../dashboard/node_menu.dart';
 import 'config_transfer.dart';
 import '../family/change_password_screen.dart';
@@ -345,10 +345,10 @@ class SyncSettingsSection extends ConsumerWidget {
             onSaved: (v) => _change(ref, (s) => s.copyWith(syncScriptPath: v)),
           ),
           _TextSetting(
-            title: 'Sync log file (synchro.log)',
+            title: 'Sync log file (night_sync.log)',
             icon: Icons.article_outlined,
             value: s.syncLogPath,
-            hint: '~/scripts/synchro.log',
+            hint: '~/scripts/night_sync.log',
             validator: _absolutePathOrEmpty,
             onSaved: (v) => _change(ref, (s) => s.copyWith(syncLogPath: v)),
           ),
@@ -358,7 +358,7 @@ class SyncSettingsSection extends ConsumerWidget {
             title: const Text('Format of the sync log'),
             subtitle: const Text('The lines the app reads in it'),
             trailing: const Icon(Icons.chevron_right),
-            onTap: () => showSynchroLogFormat(context),
+            onTap: () => showSyncLogFormat(context),
           ),
           SwitchListTile(
             contentPadding: EdgeInsets.zero,

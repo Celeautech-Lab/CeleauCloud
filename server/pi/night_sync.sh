@@ -4,7 +4,7 @@
 #
 # Wakes the NAS if it is off, runs `snapraid sync` on it over SSH, once a week
 # a small `snapraid scrub`, and writes one block per run to the journal the app
-# reads (see "Format of synchro.log" in docs/guide/02-raspberry-pi.md):
+# reads (see "Format of the sync log" in docs/guide/02-raspberry-pi.md):
 #
 #   === 2030-01-02 03:00:01 start ===
 #   sync OK                          or: sync FAILED (<code>)
@@ -14,8 +14,13 @@
 # and, for the disks of the config, "disk FULL", "smart WARNING" or, when one
 # of them cannot be read, "disk UNREADABLE" / "smart UNREADABLE" lines.
 #
-# Every value comes from a config file (default /etc/celeau/synchro.conf, see
-# synchro.conf.example); nothing about your network is written here.
+# Every value comes from a config file (see night_sync.conf.example); nothing
+# about your network is written here. The file is $CELEAU_SYNC_CONF when set,
+# otherwise /etc/celeau/night_sync.conf, otherwise (a Pi set up with
+# CeleauCloud 3.0) /etc/celeau/synchro.conf.
+#
+# The name of this script does not matter: a copy installed under its 3.0 name
+# works the same.
 #
 # The NAS is powered off at the end only when this script woke it AND the NAS
 # has no auto shutdown of its own (AUTOSHUTDOWN_INSTALLED=no). The auto
@@ -23,9 +28,17 @@
 
 set -u
 
-CONF=${CELEAU_SYNC_CONF:-/etc/celeau/synchro.conf}
+# Names used by CeleauCloud 3.0, still read so that nothing has to be changed.
+OLD_CONF=/etc/celeau/synchro.conf
+OLD_LOG=$HOME/synchro.log
+
+CONF=${CELEAU_SYNC_CONF:-}
+if [ -z "$CONF" ]; then
+  CONF=/etc/celeau/night_sync.conf
+  if [ ! -e "$CONF" ] && [ -e "$OLD_CONF" ]; then CONF=$OLD_CONF; fi
+fi
 if [ ! -r "$CONF" ]; then
-  echo "synchro_nuit: cannot read $CONF" >&2
+  echo "night_sync: cannot read $CONF" >&2
   exit 2
 fi
 # shellcheck source=/dev/null
@@ -33,14 +46,20 @@ fi
 
 for key in NAS_SSH NAS_MAC; do
   if [ -z "${!key:-}" ]; then
-    echo "synchro_nuit: $key is not set in $CONF" >&2
+    echo "night_sync: $key is not set in $CONF" >&2
     exit 2
   fi
 done
 
 SNAPRAID_CONF=${SNAPRAID_CONF:-/etc/snapraid.conf}
 SNAPRAID_CMD=${SNAPRAID_CMD:-sudo -n snapraid}
-LOG_FILE=${LOG_FILE:-$HOME/synchro.log}
+# Without LOG_FILE, a Pi that already has the 3.0 journal keeps writing to it:
+# that is the file the app was told to read.
+if [ -z "${LOG_FILE:-}" ]; then
+  LOG_FILE=$HOME/night_sync.log
+  if [ -e "$OLD_LOG" ] || [ "$CONF" = "$OLD_CONF" ]; then LOG_FILE=$OLD_LOG; fi
+fi
+# Same lock as the 3.0 script: the old and the new copy never run together.
 LOCK_FILE=${LOCK_FILE:-${TMPDIR:-/tmp}/celeau-synchro.lock}
 SSH_OPTS=${SSH_OPTS:--o BatchMode=yes -o ConnectTimeout=5}
 SSH_KEY=${SSH_KEY:-}
@@ -59,13 +78,13 @@ LOCK_METHOD=${LOCK_METHOD:-auto}      # auto: flock when there is one, else a fo
 if [ "$LOCK_METHOD" != dir ] && command -v flock >/dev/null 2>&1; then
   exec 9>"$LOCK_FILE"
   if ! flock -n 9; then
-    echo "synchro_nuit: already running" >&2
+    echo "night_sync: already running" >&2
     exit 0
   fi
 else
   # No flock (not a Pi): a folder is the lock.
   if ! mkdir "$LOCK_FILE.d" 2>/dev/null; then
-    echo "synchro_nuit: already running" >&2
+    echo "night_sync: already running" >&2
     exit 0
   fi
   trap 'rmdir "$LOCK_FILE.d" 2>/dev/null' EXIT
@@ -76,7 +95,8 @@ exec >>"$LOG_FILE" 2>&1
 
 stamp() { date '+%F %T'; }
 
-# shellcheck disable=SC2086  # SSH_OPTS is a list of options
+# SSH_OPTS is a list of options; the command is meant to be expanded here.
+# shellcheck disable=SC2086,SC2029
 nas() {
   if [ -n "$SSH_KEY" ]; then
     ssh -i "$SSH_KEY" $SSH_OPTS "$NAS_SSH" "$@"
@@ -111,7 +131,7 @@ else
     i=$((i + 1))
   done
   if [ "$up" -eq 0 ]; then
-    echo "sync FAILED (serveur injoignable)"
+    echo "sync FAILED (server unreachable)"
     result=1
   fi
 fi

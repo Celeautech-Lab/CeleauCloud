@@ -52,7 +52,7 @@ Version 2.63.23 is the last one: keep the image pinned. It will get no security 
 
 *Why: a scrub finds silent errors while the parity can still repair them.*
 
-The night script scrubs a part of the array every week (`SCRUB_DAY`, `SCRUB_ARGS` in [`synchro.conf`](02-raspberry-pi.md#every-key-of-synchroconf)). *Scrub now* on the *SnapRAID* page does it on demand.
+The night script scrubs a part of the array every week (`SCRUB_DAY`, `SCRUB_ARGS` in [`night_sync.conf`](02-raspberry-pi.md#every-key-of-night_syncconf)). *Scrub now* on the *SnapRAID* page does it on demand.
 
 ✅ Check: the *SnapRAID* page shows a recent scrub.
 

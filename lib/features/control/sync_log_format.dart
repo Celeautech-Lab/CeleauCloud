@@ -1,15 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/widgets/dialogs.dart';
-import '../../services/parity/synchro_log.dart';
+import '../../services/parity/sync_log.dart';
 
-/// The exact lines the app reads in `synchro.log`.
-Future<void> showSynchroLogFormat(BuildContext context) => showTextDialog(
+/// The exact lines the app reads in the sync log.
+Future<void> showSyncLogFormat(BuildContext context) => showTextDialog(
   context,
-  title: 'Format of synchro.log',
+  title: 'Format of the sync log',
   intro:
       'The night script of the Raspberry Pi writes one block per run. The app '
       "reads these lines (times are the Pi's local time); anything else is "
       'ignored. <code> is the exit code of the command, or a few words.',
-  text: synchroLogFormatHelp,
+  text: syncLogFormatHelp,
 );

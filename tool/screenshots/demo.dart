@@ -25,8 +25,8 @@ const memberPassword = 'demo-password-alice';
 const nasHost = '100.64.0.10';
 const piHost = '100.64.0.11';
 const cloudFolder = '/srv/mergerfs/pool/cloud';
-const syncScript = '/usr/local/bin/synchro_nuit.sh';
-const syncLog = '/home/pi-user/scripts/synchro.log';
+const syncScript = '/usr/local/bin/night_sync.sh';
+const syncLog = '/home/pi-user/scripts/night_sync.log';
 
 const _mib = 1 << 20;
 const _gb = 1000 * 1000 * 1000;
@@ -314,13 +314,13 @@ DateTime _night(int daysAgo) {
   return night.subtract(Duration(days: daysAgo));
 }
 
-String _synchroLog() {
+String _syncJournal() {
   final buffer = StringBuffer();
   for (var days = 6; days >= 0; days--) {
     final start = _night(days);
     buffer.writeln('=== ${_stamp(start)} start ===');
     if (days == 4) {
-      buffer.writeln('sync FAILED (serveur injoignable)');
+      buffer.writeln('sync FAILED (server unreachable)');
     } else {
       buffer.writeln('sync OK');
       if (days == 6) buffer.writeln('scrub FAILED (1)');
@@ -456,7 +456,7 @@ class DemoSsh extends SshService {
       return '${_night(0).millisecondsSinceEpoch ~/ 1000}\n';
     }
     if (command.startsWith('tail -n') || command.startsWith('cat -- ')) {
-      return _synchroLog();
+      return _syncJournal();
     }
     if (command == 'crontab -l') {
       return '30 3 * * * $syncScript >> $syncLog 2>&1\n';

@@ -15,7 +15,7 @@ import 'snapraid_config.dart';
 /// "Oldest" and "newest" count the last **scrub or sync** of each block: a
 /// sync resets the age of the blocks it just wrote. They tell how old the
 /// least checked block is, not when the last scrub ran (that is in
-/// `synchro.log`, see [summarizeSynchro]).
+/// the sync log, see [summarizeSync]).
 class ScrubStatus {
   const ScrubStatus({
     this.unscrubbedPercent,

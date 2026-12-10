@@ -60,9 +60,9 @@ void main() {
     });
 
     test('search hits are joined to the scope', () {
-      final hit = FbItem.fromSearchHit('/photos', {'dir': false, 'path': '2026/sunset été.png'});
-      expect(hit!.path, '/photos/2026/sunset été.png');
-      expect(hit.name, 'sunset été.png');
+      final hit = FbItem.fromSearchHit('/photos', {'dir': false, 'path': '2026/sunset ñandú.png'});
+      expect(hit!.path, '/photos/2026/sunset ñandú.png');
+      expect(hit.name, 'sunset ñandú.png');
       expect(hit.mediaKind, MediaKind.image);
       expect(FbItem.fromSearchHit('/', {'dir': true, 'path': 'docs'})!.path, '/docs');
       expect(FbItem.fromSearchHit('/', {'dir': true}), isNull);
