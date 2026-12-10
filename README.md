@@ -150,6 +150,50 @@ Only Windows and Android have been [tested on real devices](#what-has-been-teste
 
 None of these binaries carry a certificate that Apple or Microsoft recognises, so your system may warn you.
 
+### Windows
+
+1. Run `CeleauCloud-windows-x64-setup.exe`. It installs for the current user only and needs no administrator rights.
+2. The binaries are **not code-signed** (this is a non-commercial project with no code-signing certificate), so Microsoft Defender SmartScreen shows **"Windows protected your PC"**: click **More info**, then **Run anyway**.
+
+Portable alternative: extract `CeleauCloud-windows-x64.zip` anywhere and run `celeau_cloud.exe`.
+
+If Windows reports a missing `MSVCP140.dll` or `VCRUNTIME140.dll`, install the [Microsoft Visual C++ Redistributable (x64)](https://learn.microsoft.com/en-us/cpp/windows/latest-supported-vc-redist).
+
+### Android
+
+1. Download `CeleauCloud-android.apk` and open it. Android asks you to allow installation from the app you opened it with (browser, file manager): allow it for that source.
+2. Play Protect may warn about an app it does not know.
+
+The released APK is signed with the project's own key, so a new version installs **over** the old one and keeps your settings, as long as both are signed with that key. An APK you build yourself is signed with a different key: it cannot be installed over the released one without uninstalling it.
+
+> **Android developer verification.** Google is progressively requiring Android developers to register, starting in a few countries and announced as global in 2027. **This app is not registered.** Where the requirement applies to your device, installing or updating it may need Android's *advanced flow* for unverified apps, or ADB from a computer (`adb install CeleauCloud-android.apk`). The rules can change: check Google's page on [developer verification](https://developer.android.com/developer-verification) and its [FAQ](https://developer.android.com/developer-verification/guides/faq).
+
+### Linux
+
+```bash
+sudo apt install libmpv2 libsecret-1-0 gnome-keyring   # libmpv1 on older releases
+tar -xzf CeleauCloud-linux-x64.tar.gz                  # creates the folder "bundle"
+./bundle/celeau_cloud
+```
+
+* `libmpv` plays video and audio; it is not bundled.
+* A **Secret Service** (GNOME Keyring or KWallet), unlocked, is required: that is where passwords and keys are stored.
+* The archive is built on the current Ubuntu runner of GitHub Actions: an older distribution may not run it. If it does not start, `ldd bundle/celeau_cloud bundle/lib/*.so | grep "not found"` names the missing libraries.
+
+### macOS
+
+Not tested on a real Mac. The app is **neither signed nor notarized**, so Gatekeeper blocks the first launch.
+
+1. Unzip `CeleauCloud-macos.zip` and move the application to *Applications*.
+2. Open it once: macOS refuses.
+3. Open **System Settings › Privacy & Security**, scroll down to *Security* and click **Open Anyway** (offered for about an hour after the attempt), then confirm.
+
+On macOS 14 and earlier, right-click the app › **Open** also works. See [Apple's instructions](https://support.apple.com/guide/mac-help/open-a-mac-app-from-an-unknown-developer-mh40616/mac).
+
+### iOS
+
+Not tested on a real device. The `.ipa` is **unsigned**: it cannot be installed as it is. Sign and install it with a sideloading tool (AltStore, Sideloadly…) and **your own Apple ID**, or build from source with Xcode. With a free Apple ID the signature expires after a few days and the app has to be re-signed.
+
 ### Updates
 
 At launch the app asks GitHub for the latest **stable** release of this repository (pre-releases are not offered). If it is newer, it shows what changed, with **Install** or **Later**; nothing is downloaded or installed without confirmation. You can also use **Settings › About › Check for updates**.
