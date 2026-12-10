@@ -1,0 +1,59 @@
+# Settings of synchro_nuit.sh, read as a shell file.
+# Copy to /etc/celeau/synchro.conf (or point CELEAU_SYNC_CONF at your own) and
+# change every value: the ones below are made up. Keep this file out of git.
+
+# The NAS as ssh reaches it: user@address (its Tailscale address or MagicDNS
+# name). The Pi's own key must be authorised there (ssh-copy-id).
+NAS_SSH="nas-user@100.64.0.1"
+
+# MAC address of the NAS, for Wake-on-LAN (`ip link show` on the NAS).
+NAS_MAC="AA:BB:CC:DD:EE:FF"
+
+# SnapRAID configuration on the NAS, and how to run snapraid there. The user
+# needs passwordless sudo for it (sudoers: `nas-user ALL=(root) NOPASSWD: /usr/bin/snapraid`).
+# No spaces in the path.
+SNAPRAID_CONF="/etc/snapraid.conf"
+SNAPRAID_CMD="sudo -n snapraid"
+
+# The journal the CeleauCloud app reads (Dashboard > Raspberry Pi > Sync
+# script: "Path of synchro.log").
+LOG_FILE="/home/pi/scripts/synchro.log"
+
+# Optional: a private key for ssh, and other ssh options.
+#SSH_KEY="/home/pi/.ssh/id_ed25519"
+#SSH_OPTS="-o BatchMode=yes -o ConnectTimeout=5"
+
+# How long to wait for the NAS to answer ssh after waking it (seconds), and
+# how often to ask. After the delay: "sync FAILED (serveur injoignable)".
+#WAKE_WAIT_MAX=900
+#WAKE_POLL=3
+
+# Does the NAS have the auto shutdown of CeleauCloud (server/nas)? "yes" (the
+# default): the script never powers the NAS off, the auto shutdown does it once
+# nothing is transferring. "no": the script powers it off at the end, but only
+# if it woke it.
+AUTOSHUTDOWN_INSTALLED="yes"
+#NAS_POWEROFF_CMD="sudo -n systemctl poweroff"
+
+# Weekly scrub, after a sync that went well: day of the week (1 = Monday ...
+# 7 = Sunday, 0 = never) and the options (5 % of the array, blocks at least 10
+# days old).
+SCRUB_DAY=7
+#SCRUB_ARGS="-p 5 -o 10"
+
+# One run at a time.
+#LOCK_FILE="/tmp/celeau-synchro.lock"
+# "auto" uses flock; "dir" locks with a folder (no flock installed).
+#LOCK_METHOD="auto"
+
+# Warnings for the app's Alerts tab, written to the journal after the sync.
+# Mount points of the NAS to watch (no spaces) and the percentage from which
+# "disk FULL <mount> <percent>" is written; disks (device names) whose SMART
+# verdict and worrying attributes are read ("smart WARNING <disk> <detail>").
+# The NAS user needs sudo for `smartctl`. Empty: nothing checked.
+# A listed disk or mount point that cannot be read (wrong name, smartctl
+# missing, no sudo, disk not answering) is written "smart UNREADABLE <disk>" or
+# "disk UNREADABLE <mount>".
+#DISK_MOUNTS="/srv/mergerfs/pool"
+#DISK_FULL_PERCENT=90
+#SMART_DISKS="sda sdb"

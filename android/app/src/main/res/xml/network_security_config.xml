@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Java-level HTTP stacks may not use cleartext, except on the loopback interface
+  where the in-app media player (libmpv) reads videos from the local streaming
+  proxy (127.0.0.1 only, random port and per-session token).
+
+  SSH traffic is encrypted by itself. The FileBrowser API is reached by Dart's own
+  HTTP client: use https:// or a Tailscale address (100.x.y.z / *.ts.net, encrypted
+  by WireGuard). The app warns when a plain http:// URL points outside Tailscale.
+-->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="false" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">127.0.0.1</domain>
+        <domain includeSubdomains="false">localhost</domain>
+    </domain-config>
+</network-security-config>

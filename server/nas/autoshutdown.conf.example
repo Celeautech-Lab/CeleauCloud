@@ -1,0 +1,35 @@
+# /etc/celeau/autoshutdown.conf  (owner root, mode 644)
+# KEY=value, one per line. The file is read, never executed.
+
+# 1 = on, 0 = off. CeleauCloud changes ENABLED and IDLE_MINUTES.
+ENABLED=1
+IDLE_MINUTES=20
+
+# Average traffic (KiB/s, received + sent) from which the NAS counts as used.
+NET_THRESHOLD_KBPS=20
+
+# Any open connection to this port keeps the NAS on.
+SSH_PORT=22
+
+# The NAS stays on while one of these processes runs.
+BUSY_PROCESSES="snapraid rsync cp mv apt apt-get aptitude dpkg"
+
+# Empty = every physical network interface. Otherwise names, space separated.
+NET_INTERFACES=""
+
+# 1 = only log what would happen, never power off (useful to try it).
+DRY_RUN=0
+
+# Transfers of the members. The CeleauCloud apps write, while a transfer runs
+# (upload, download, phone backup, USB import), the file
+#   <ACTIVITY_ROOT>/<account>/.celeau/activity.json
+# (account, device, kind, files and bytes left: never a file name) and rewrite
+# it every 30 seconds. A file modified less than ACTIVITY_MAX_AGE seconds ago
+# keeps the NAS on, with the reason "transfer:<account>" in the status file.
+# Several folders: separate them with a colon (add the Family folder if it
+# holds its own .celeau, and the cloud folder itself: an administrator without a
+# folder under users keeps the signal at the root of the cloud). Leave empty to
+# ignore this criterion. A folder that
+# does not exist or cannot be read is ignored too: it never keeps the NAS on.
+ACTIVITY_ROOT="/srv/mergerfs/pool/Medias/users"
+ACTIVITY_MAX_AGE=120

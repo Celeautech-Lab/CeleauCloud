@@ -1,0 +1,24 @@
+[Unit]
+Description=CeleauCloud wake service
+Wants=network-online.target
+After=network-online.target tailscaled.service
+
+[Service]
+Type=simple
+EnvironmentFile=/etc/celeau/wake.env
+ExecStart=/usr/bin/python3 /usr/local/lib/celeau/wake_api.py
+Restart=on-failure
+RestartSec=5
+
+# A throw-away user is enough for the wake only. Express Sync runs `ssh`, which
+# needs a real user with a key: see celeau-wake.override.conf.example.
+DynamicUser=yes
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectKernelTunables=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+
+[Install]
+WantedBy=multi-user.target

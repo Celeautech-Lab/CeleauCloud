@@ -1,0 +1,6 @@
+[Unit]
+Description=Power the NAS off when it is idle (CeleauCloud)
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/celeau-autoshutdown

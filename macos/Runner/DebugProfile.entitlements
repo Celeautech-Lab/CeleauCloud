@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.cs.allow-jit</key>
+	<true/>
+	<!-- Outgoing SSH connections to the Pi and the NAS, HTTP(S) to FileBrowser. -->
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Local 127.0.0.1 proxy that streams FileBrowser media to the player. -->
+	<key>com.apple.security.network.server</key>
+	<true/>
+	<!-- Upload / download through the system file dialogs. -->
+	<key>com.apple.security.files.user-selected.read-write</key>
+	<true/>
+	<key>com.apple.security.files.downloads.read-write</key>
+	<true/>
+</dict>
+</plist>

@@ -1,0 +1,20 @@
+# Needed for Express Sync (SYNC_CMD runs ssh).
+#
+# With DynamicUser=yes the service has no entry in /etc/passwd and ssh stops
+# with "No user exists for uid ...". Run it as the real user whose key is
+# authorised on the NAS instead.
+#
+# Install:
+#   sudo systemctl edit celeau-wake      # then paste the lines below
+# or copy this file to /etc/systemd/system/celeau-wake.service.d/override.conf
+# and run `sudo systemctl daemon-reload && sudo systemctl restart celeau-wake`.
+#
+# Change <user> for the Pi user that owns ~/.ssh/id_ed25519 (and has connected
+# to the NAS once, so that its host key is known).
+
+[Service]
+DynamicUser=no
+User=<user>
+# ssh reads ~/.ssh and writes known_hosts.
+ProtectHome=read-only
+ReadWritePaths=/home/<user>/.ssh

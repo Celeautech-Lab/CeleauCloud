@@ -1,0 +1,82 @@
+name: celeau_cloud
+description: >-
+  CeleauCloud - source-available remote manager for a personal NAS (OpenMediaVault / Debian)
+  and its companion Raspberry Pi over Tailscale: SSH administration and a FileBrowser cloud.
+# License: PolyForm Noncommercial License 1.0.0 (see LICENSE).
+# Commercial use requires a written agreement: celeautech.contact@gmail.com
+publish_to: none
+version: 3.0.0+3
+repository: https://github.com/Celeautech-Lab/CeleauCloud
+
+environment:
+  sdk: ^3.13.0
+  # material_ui (the Material library split out of the framework) needs Flutter 3.47+.
+  flutter: ">=3.47.0"
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+  # UI
+  material_ui: ^1.12.0
+
+  # State management
+  flutter_riverpod: ^3.5.0
+
+  # SSH (administration) / terminal
+  dartssh2: ^4.3.0
+  pinenacl: ^0.6.0 # Ed25519 key generation (already used internally by dartssh2)
+  pointycastle: ^4.0.0 # PBKDF2 hashing of the App Lock PIN/password
+  xterm: ^4.0.0
+
+  # Storage
+  flutter_secure_storage: ^11.2.0
+  shared_preferences: ^2.5.6
+  path_provider: ^2.1.6
+  path: ^1.9.1
+
+  # Local files
+  file_picker: ^13.4.1
+
+  # Media preview (video / audio playback on Android, Linux, Windows and macOS)
+  media_kit: ^1.2.0
+  media_kit_video: ^2.0.0
+  media_kit_libs_video: ^1.0.7
+  photo_manager: ^3.12.0
+  workmanager: ^0.10.10
+  url_launcher: ^6.3.3
+  share_plus: ^13.3.1
+  desktop_drop: ^0.8.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.4
+
+flutter:
+  uses-material-design: true
+
+  # Branding. The whole folder is declared so the build never fails if a logo is
+  # missing: the app falls back to a drawn monogram at runtime.
+  #   assets/images/logo_wide.png   -> header / navigation rail (wide logo)
+  #   assets/images/logo_square.png -> lock screen, onboarding, compact rail
+  assets:
+    - assets/images/
+
+# `dart run flutter_launcher_icons` generates the native launcher icons from
+# assets/icon/ (scripts/bootstrap.sh and the CI workflow run it for you).
+flutter_launcher_icons:
+  image_path: "assets/icon/app_icon.png"
+  android: true # overwrites the default mipmap/ic_launcher
+  ios: false
+  min_sdk_android: 24
+  adaptive_icon_background: "#FAFAFA"
+  adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
+  windows:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
+    icon_size: 256
+  macos:
+    generate: true
+    image_path: "assets/icon/app_icon.png"
