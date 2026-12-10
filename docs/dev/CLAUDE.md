@@ -76,6 +76,17 @@ scripts/           bootstrap (generates platform folders), iOS Info.plist
   allow, a `/` rule matches everything.
 * Previews exist for images only.
 
+## Documentation
+
+* `README.md`: the app (presentation, install, configuration, use).
+* `docs/NAS.md`, `docs/RASPBERRY-PI.md`: server setup, step by step. A change in
+  `server/` (file, configuration key, HTTP contract, log line) goes there too.
+* `docs/BUILDING.md`: build, CI, release. `SECURITY.md`: security model.
+* In-app messages that point to the documentation name the file (for example
+  `docs/NAS.md`).
+* Example values only (rule 1), and only commands, paths and interface labels
+  that exist in the code.
+
 ## Commands
 
 ```bash

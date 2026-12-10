@@ -329,7 +329,8 @@ class _LastExpressSyncCardState extends ConsumerState<LastExpressSyncCard> {
               icon: Icons.settings_suggest_outlined,
               text:
                   'Express Sync is not set up on the Raspberry Pi. Set SYNC_CMD '
-                  'in the environment file of the wake service (see the README).',
+                  'in the environment file of the wake service (see '
+                  'docs/RASPBERRY-PI.md).',
             )
           else if (error != null)
             InfoBanner(icon: Icons.help_outline, text: describeError(error))

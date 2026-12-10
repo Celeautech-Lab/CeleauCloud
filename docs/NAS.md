@@ -1,0 +1,367 @@
+# NAS setup guide
+
+From an empty machine to a NAS that [CeleauCloud](../README.md) drives. Next: the [Raspberry Pi guide](RASPBERRY-PI.md), then [the app](../README.md#install-the-app).
+
+> **For experienced self-hosters.** This guide assumes you know what a command does before you type it, and that you **keep a backup of your files elsewhere**: parity is not a backup.
+>
+> **Every value here is an example.** Replace `nas-user`, `100.x.y.z`, `AA:BB:CC:DD:EE:FF`, `<uuid>`, `enp3s0` and the paths with yours, and never commit your real ones.
+
+> **OpenMediaVault rule.** What OMV manages (network, SSH, disks, file systems, shares, SnapRAID, mergerfs) is configured **in the OMV web interface**. A configuration file edited by hand is overwritten by OMV. This guide gives no OMV screen labels it cannot guarantee for your version: see the [OMV documentation](https://docs.openmediavault.org/) and the [omv-extras wiki](https://wiki.omv-extras.org/).
+
+## Contents
+
+1. [Hardware and BIOS](#1-hardware-and-bios)
+2. [Operating system](#2-operating-system)
+3. [Disks and file systems](#3-disks-and-file-systems)
+4. [SnapRAID](#4-snapraid)
+5. [mergerfs pool](#5-mergerfs-pool)
+6. [The cloud folder](#6-the-cloud-folder)
+7. [Tailscale](#7-tailscale)
+8. [SSH user, key and sudo](#8-ssh-user-key-and-sudo)
+9. [Packages](#9-packages)
+10. [FileBrowser in Docker](#10-filebrowser-in-docker)
+11. [Wake-on-LAN](#11-wake-on-lan)
+12. [Automatic shutdown](#12-automatic-shutdown)
+13. [Final checks](#13-final-checks)
+14. [Troubleshooting](#14-troubleshooting)
+
+---
+
+## 1. Hardware and BIOS
+
+* A PC-type machine that can stay off most of the day and be woken over the network.
+* A system drive, and for the data **at least 2 data disks + 1 parity disk** (recommended). The parity disk must be at least as large as the largest data disk.
+* **Wired Ethernet**, on the same local network as the Raspberry Pi: Wake-on-LAN does not go through Tailscale.
+* In the BIOS/UEFI: enable **Wake-on-LAN** (the name varies: *Wake on LAN*, *Power on by PCI-E*…). The Linux side is [section 11](#11-wake-on-lan).
+
+## 2. Operating system
+
+Install [OpenMediaVault](https://www.openmediavault.org/) (recommended: the app understands its SnapRAID and mergerfs plugins) or a plain Debian with the same tools. For the plugins used below (SnapRAID, mergerfs, Compose) on OMV, add [omv-extras](https://wiki.omv-extras.org/).
+
+## 3. Disks and file systems
+
+Create one file system per disk (ext4 is a common choice) and mount them (in OMV: through its file system pages, so that each one gets a stable `/srv/dev-disk-by-uuid-<uuid>` path). Always refer to disks by UUID: `sda`, `sdb`… can change between boots.
+
+## 4. SnapRAID
+
+[SnapRAID](https://www.snapraid.it/manual) computes parity **on demand**: a file added after the last `sync` is **not protected** until the next one.
+
+* **OMV**: install the SnapRAID plugin (`openmediavault-snapraid`), declare the data disks, the parity disk and the content files (keep several copies, on different disks), then apply.
+* **Debian**: `sudo apt install snapraid` and write `/etc/snapraid.conf` as the SnapRAID manual describes.
+
+Run a first sync (from OMV, or `sudo snapraid -c <config> sync`) and check `sudo snapraid -c <config> status`.
+
+**Which configuration file the app uses.** OMV does not write `/etc/snapraid.conf`, so every SnapRAID command of the app passes `-c <file>`:
+
+1. the file you chose in the app (*SnapRAID › Configuration file*), if you chose one;
+2. otherwise `/etc/snapraid.conf` if it exists;
+3. otherwise the file of `/etc/snapraid/*.conf`, which is where the OMV plugin writes it (a link such as `array1.conf` and the file it points to count as one);
+4. if several real files remain, the only `omv-snapraid-*.conf` is used, else you have to choose.
+
+Find yours with `ls -l /etc/snapraid.conf /etc/snapraid/ 2>/dev/null`: you will need its full path on the Pi.
+
+A custom *Express sync* command that names its own script, or already has `-c`, runs unchanged.
+
+**One scheduler.** The nightly sync is run by the [Raspberry Pi](RASPBERRY-PI.md#6-night-sync-script), which can wake the NAS. Do not also schedule one in OMV: two syncs at the same time make one of them fail.
+
+## 5. mergerfs pool
+
+[mergerfs](https://trapexit.github.io/mergerfs/) shows the data disks as one folder. It is optional, and recommended with more than one data disk.
+
+* **OMV**: install the mergerfs plugin (`openmediavault-mergerfs`) and create a pool of the **data disks only** (never the parity disk). The pool appears under `/srv/mergerfs/<pool-name>`.
+* **Create policy** (which disk gets a new file): this project does not depend on a particular one. Read the [policy documentation](https://trapexit.github.io/mergerfs/) before choosing; in particular, *path preserving* policies (`ep…`) only create files on disks that already hold the parent folder.
+
+**The cloud folder must be on the pool, never on one of its disks** (a *branch*). A container that serves a branch only sees that disk and its size: uploads fill one disk, quotas are computed on the wrong capacity, and the app refuses a cloud folder that lies on a branch of the pool for USB imports.
+
+## 6. The cloud folder
+
+One folder, on the pool, that FileBrowser serves and nothing else needs, for example:
+
+```
+/srv/mergerfs/pool/cloud                     with mergerfs
+/srv/dev-disk-by-uuid-<uuid>/cloud           with a single data disk
+```
+
+Create it (as an OMV shared folder if you wish) and note two things:
+
+* its **full path** (`<cloud folder>` below);
+* the **numeric user and group** that own it, which FileBrowser will run as: `id -u <user>` and `id -g <user>`. Use an unprivileged user (on OMV, the `users` group is usually GID `100`).
+
+```bash
+sudo chown <uid>:<gid> <cloud folder>
+```
+
+The app creates `Family/`, `users/` and `.celeau-admin/` inside it ([Family mode](../README.md#family-mode)).
+
+## 7. Tailscale
+
+Create a tailnet (a free personal plan exists) at <https://login.tailscale.com>, then on the NAS:
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+tailscale ip -4          # note the 100.x.y.z address
+```
+
+* In the admin console, **disable key expiry** for the NAS (and the Pi), otherwise they drop off the tailnet every 180 days ([key expiry](https://tailscale.com/kb/1028/key-expiry)).
+* Enable [MagicDNS](https://tailscale.com/kb/1081/magicdns) and [HTTPS certificates](https://tailscale.com/kb/1153/enabling-https) if you will use `tailscale serve` (recommended, [section 10](#10-filebrowser-in-docker)).
+* Tailscale SSH is not required: the app uses the normal OpenSSH server through the tailnet (if you enabled Tailscale SSH, it also works as long as it accepts your key).
+
+## 8. SSH user, key and sudo
+
+### SSH
+
+* **OMV**: *Services › SSH*: enabled, with *Public key authentication* on. The user must belong to the **`_ssh`** group (*Users › Users › edit › Groups*).
+* **Debian**: `sudo apt install openssh-server`.
+
+Use a dedicated user (`nas-user` below). It needs a home folder for `~/.ssh/authorized_keys`, or, on OMV, register its public keys in the user's settings (see the OMV documentation).
+
+### Keys
+
+Two keys must be accepted by `nas-user`:
+
+1. the **app's** (administrator devices): generate it in the app and use *Install on device*, or `ssh-copy-id` ([SSH connection](../README.md#3-setup-wizard-administrators));
+2. the **Pi's** (night sync and Express Sync): see [the Pi guide](RASPBERRY-PI.md#4-ssh-key-from-the-pi-to-the-nas).
+
+### sudo
+
+Two independent needs.
+
+**The app** runs reboot, shutdown, updates, SnapRAID, health checks and USB work as root, wrapped in `sh -c '…'`. Either store the sudo password in the app, or allow passwordless sudo for everything ([details and consequences](../README.md#root-actions-and-sudo)):
+
+```
+nas-user ALL=(ALL) NOPASSWD: ALL
+```
+
+**The Pi scripts** use `sudo -n` (they cannot type a password), so each command they run needs a `NOPASSWD` rule. If you did not allow everything above, add only what you use, with `sudo visudo -f /etc/sudoers.d/celeaucloud-pi`:
+
+```
+# night sync and Express Sync
+nas-user ALL=(root) NOPASSWD: /usr/bin/snapraid
+# only if SMART_DISKS is set in synchro.conf
+nas-user ALL=(root) NOPASSWD: /usr/sbin/smartctl
+# only without the automatic shutdown (AUTOSHUTDOWN_INSTALLED="no")
+nas-user ALL=(root) NOPASSWD: /usr/bin/systemctl poweroff
+```
+
+Check the paths on your system with `command -v snapraid smartctl systemctl`, and test as `nas-user` with `sudo -n snapraid -c <config> status`.
+
+## 9. Packages
+
+```bash
+sudo apt install smartmontools rsync exfatprogs ntfs-3g psmisc ethtool
+```
+
+| Package | Used for |
+| --- | --- |
+| `smartmontools` | disk health on the Dashboard and in the Alerts |
+| `rsync` | USB backup, and progress during USB imports (`cp` is used without it) |
+| `exfatprogs`, `ntfs-3g` | exFAT and NTFS USB drives |
+| `psmisc` | `fuser`, for the package-lock check of the automatic shutdown |
+| `ethtool` | Wake-on-LAN |
+
+USB drives need nothing mounted by hand: the app [mounts them itself](../README.md#usb-drives).
+
+## 10. FileBrowser in Docker
+
+The *Cloud* tab talks to [FileBrowser](https://github.com/filebrowser/filebrowser) (`filebrowser/filebrowser`, Apache-2.0), a small web file manager. CeleauCloud uses its REST API; you can also keep using its web page.
+
+> [!WARNING]
+> **FileBrowser was archived on 2026-09-01: v2.63.23 is its last release and it receives no security fixes any more.** Its README lists known issue classes that will never be fixed (command execution / hooks, and JWT sessions that cannot be revoked). CeleauCloud therefore expects it to be reachable **only inside your tailnet**: never forward its port on your router, never use Tailscale *Funnel* for it, keep the command runner disabled, and give every person their own account.
+
+### Run the container
+
+Use the Compose plugin of OMV (omv-extras), or plain [Docker Compose](https://docs.docker.com/compose/) on Debian. Create a folder for the stack (for example on the system drive) with this `compose.yaml`, replacing the data path and the user / group IDs:
+
+```yaml
+services:
+  filebrowser:
+    image: filebrowser/filebrowser:v2.63.23   # last release: pin it
+    container_name: filebrowser
+    # Unprivileged NAS user that owns the cloud folder (`id -u` / `id -g`).
+    user: "1000:100"
+    ports:
+      # Loopback only: published to the tailnet by `tailscale serve`.
+      - "127.0.0.1:8080:80"
+    volumes:
+      # ONLY the folder CeleauCloud may see (not / and not the whole disk).
+      - /srv/mergerfs/pool/cloud:/srv
+      - ./database:/database
+      - ./config:/config
+    environment:
+      FB_TOKEN_EXPIRATION_TIME: "1h"   # short sessions; CeleauCloud renews them
+      FB_DISABLE_EXEC: "true"          # command runner off (already the default)
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    restart: unless-stopped
+```
+
+```bash
+mkdir -p database config && sudo chown 1000:100 database config   # same IDs as `user:`
+docker compose up -d
+docker logs filebrowser    # shows the generated password of the "admin" user (once)
+```
+
+Keep the word `filebrowser` in the image or container name: the app finds the cloud folder (*Detect*) by looking for it and reading what is mounted on `/srv`.
+
+FileBrowser resizes JPEG, PNG, BMP and TIFF pictures itself (256 px thumbnails for the grid, 1080 px previews for the viewer; *Original* in the viewer loads the full file). Other formats (GIF, WebP…) are sent as they are, so very large ones show an icon instead of a thumbnail. Keep thumbnails enabled: do not set `FB_DISABLE_THUMBNAILS`.
+
+### Reach it through Tailscale
+
+**Recommended: HTTPS with [`tailscale serve`](https://tailscale.com/kb/1242/tailscale-serve).** With MagicDNS and HTTPS certificates enabled, on the NAS:
+
+```bash
+sudo tailscale serve --bg 8080
+tailscale serve status
+```
+
+FileBrowser is then available, inside your tailnet only, at `https://<nas-name>.<tailnet-name>.ts.net`. Use that URL in the app.
+
+*Alternative: plain HTTP on the Tailscale address.* Publish the port on the NAS Tailscale address instead of loopback (`"100.x.y.z:8080:80"`) and use `http://100.x.y.z:8080`. Traffic is still encrypted by WireGuard between your devices, but the container fails to start if Tailscale is not up yet. CeleauCloud warns you if a plain `http://` URL points outside Tailscale (for example a LAN address), because the password would then travel unencrypted.
+
+### Create the accounts
+
+1. Open the URL in a browser and log in as `admin` with the password from `docker logs`. Change it immediately (*Settings › Profile*; at least 12 characters).
+2. In CeleauCloud, sign in with an **administrator** account whose scope is the root (the `admin` account, or another administrator). This unlocks the NAS tools.
+3. **Family & quotas › New member** for every other person. Do not create family accounts by hand: the app sets the server rules that keep them apart and checks them.
+
+### After a reboot
+
+The container must start **after** the pool is mounted, otherwise it serves an empty folder. This repository ships no unit for that. After a reboot, open FileBrowser and check that your files are there. If they are not, `docker restart filebrowser` fixes it once; for a lasting fix, make the Docker service wait for the mount (the systemd directive `RequiresMountsFor=` in a drop-in of `docker.service`), in the way that suits your OMV version.
+
+## 11. Wake-on-LAN
+
+Enabled in the BIOS/UEFI ([section 1](#1-hardware-and-bios)), it must also be enabled on the network card, **and stay enabled after a reboot**.
+
+```bash
+ip link                               # interface name (here enp3s0) and MAC address
+sudo ethtool -s enp3s0 wol g          # enable now
+sudo ethtool enp3s0 | grep Wake-on    # "Wake-on: g"
+```
+
+The `ethtool` setting alone can be lost at the next boot. On **OMV**, tick *Wake-on-LAN* on the interface (*Network › Interfaces › edit*). On plain **Debian**, make it persistent with your network configuration ([Debian wiki](https://wiki.debian.org/WakeOnLan)).
+
+Note the **MAC address**: the Pi needs it. Test once the Pi is set up: power the NAS off, then `wakeonlan AA:BB:CC:DD:EE:FF` from the Pi.
+
+## 12. Automatic shutdown
+
+Members can wake the NAS but cannot turn it off. This script, run every minute by a systemd timer, powers the NAS off once it has been idle for **20 minutes** (adjustable), whether or not any app is open. Files: [`server/nas/`](../server/nas/).
+
+### When is the NAS idle?
+
+Only when **all** of this holds, at every check, for the whole delay:
+
+* average network traffic below `NET_THRESHOLD_KBPS`;
+* no process of `BUSY_PROCESSES` running (a waiting `rsync --daemon` does not count);
+* no package manager lock held;
+* no open SSH connection on `SSH_PORT`;
+* no keep-awake file: `sudo touch /run/celeau-keepawake` blocks the shutdown until you remove it or reboot;
+* **no member signals a transfer** (`ACTIVITY_ROOT`).
+
+If a check cannot be made, the NAS stays on (except the transfer signal). After a boot the count starts from zero, so the nightly sync has the whole delay to connect, and it keeps the NAS on while its SSH session or `snapraid` runs.
+
+### Install
+
+Copy the folder to the NAS (from a clone of this repository):
+
+```bash
+scp -r server/nas nas-user@100.x.y.z:celeau-nas
+```
+
+Then on the NAS:
+
+```bash
+cd ~/celeau-nas
+sudo install -m 755 celeau-autoshutdown.sh /usr/local/sbin/celeau-autoshutdown
+sudo install -d -m 755 /etc/celeau
+sudo install -m 644 autoshutdown.conf.example /etc/celeau/autoshutdown.conf
+sudo install -m 644 celeau-autoshutdown.service celeau-autoshutdown.timer /etc/systemd/system/
+sudo nano /etc/celeau/autoshutdown.conf        # set DRY_RUN=1 and ACTIVITY_ROOT first
+sudo systemctl daemon-reload
+sudo systemctl enable --now celeau-autoshutdown.timer
+```
+
+It needs `ps` and `ss` (installed on Debian / OMV); `fuser` (package `psmisc`) adds the lock check.
+
+### Test it before trusting it
+
+With `DRY_RUN=1`, it only writes what it would do:
+
+```bash
+cat /run/celeau-autoshutdown/status        # after a couple of minutes
+journalctl -u celeau-autoshutdown -f       # "(dry run, not powering off)"
+```
+
+Leave a transfer running, open an SSH session, and check that the reasons show up. Then set `DRY_RUN=0` (in the file, or in the app).
+
+### Configuration keys
+
+`/etc/celeau/autoshutdown.conf`, one `KEY=value` per line, read and never executed. A missing key keeps its default; a number that is not a number is ignored.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `ENABLED` | `1` | `1` on, `0` off. Changed by the app. |
+| `IDLE_MINUTES` | `20` | Idle time before powering off. Changed by the app (5 to 720). |
+| `NET_THRESHOLD_KBPS` | `20` | Average traffic (KiB/s, received + sent) from which the NAS counts as used. |
+| `SSH_PORT` | `22` | An open connection to this port keeps the NAS on. Tailscale SSH sessions do not go through `sshd` and are not seen. |
+| `BUSY_PROCESSES` | `snapraid rsync cp mv apt apt-get aptitude dpkg` | The NAS stays on while one of these runs. |
+| `NET_INTERFACES` | empty | Empty: every physical interface. Otherwise names, space separated. |
+| `DRY_RUN` | `0` | `1`: only log, never power off. Changed by the app. |
+| `ACTIVITY_ROOT` | empty | Folder(s) holding the accounts, for the transfer signal. See below. |
+| `ACTIVITY_MAX_AGE` | `120` | Seconds during which a signal file counts as a running transfer. |
+
+The example file contains example values: **change `ACTIVITY_ROOT`** to your own path.
+
+### The transfer signal (`ACTIVITY_ROOT`)
+
+While an app transfers files it rewrites `<account folder>/.celeau/activity.json` every 30 seconds (no file name inside, see [the app's description](../README.md#wake-power-and-automatic-shutdown)). Any `<ACTIVITY_ROOT>/<account>/.celeau/activity.json` modified less than `ACTIVITY_MAX_AGE` seconds ago (the date the NAS gave the file, not the phone's clock) keeps the NAS on, with the reason `transfer:<account>`.
+
+Set it to the `users` folder of the cloud folder. Several folders are separated by a colon; add the cloud folder itself, where an administrator without a folder under `users` keeps their signal:
+
+```
+ACTIVITY_ROOT="/srv/mergerfs/pool/cloud/users:/srv/mergerfs/pool/cloud"
+```
+
+**An absent key, a missing folder or an unreadable one is ignored**, so a wrong path never keeps the NAS on for ever (it also never protects a transfer: check the status file during an upload). A signal older than the limit, or dated in the future, is ignored too.
+
+### The state file
+
+`/run/celeau-autoshutdown/status`, read by the app:
+
+```
+state=busy                    disabled | busy | idle | poweroff
+reasons=ssh transfer:example  what keeps it on
+idle_minutes=20
+remaining_seconds=1200
+```
+
+Reasons include `starting`, `network`, process names, `package-lock`, `ssh`, `keepawake`, `transfer:<account>`, and the `…-unreadable` forms when a check failed.
+
+The script has its own tests: `bash server/nas/test_autoshutdown.sh` on a Linux machine.
+
+## 13. Final checks
+
+- [ ] `tailscale status` shows the NAS; key expiry is disabled.
+- [ ] `ssh nas-user@100.x.y.z` works from another tailnet device with a key.
+- [ ] `sudo snapraid -c <config> status` reports no error.
+- [ ] FileBrowser opens at its tailnet address and shows the pool's size, also after a reboot.
+- [ ] Nothing is forwarded to the NAS on your router.
+- [ ] `sudo ethtool <interface> | grep Wake-on` shows `g` after a reboot.
+- [ ] `cat /run/celeau-autoshutdown/status` changes as expected.
+- [ ] In the app: *Test connection* of the NAS, *SnapRAID › Configuration file › Check*, *Settings › Server storage › Cloud folder on the NAS › Detect*.
+
+Next: [set up the Raspberry Pi](RASPBERRY-PI.md).
+
+## 14. Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| SSH: *permission denied* | The key is not in the user's `authorized_keys`, or on OMV the user is not in the `_ssh` group. |
+| *sudo: a password is required* | A `NOPASSWD` rule is missing ([section 8](#8-ssh-user-key-and-sudo)). |
+| The NAS does not wake | Wake-on-LAN off in the BIOS or on the card (`ethtool` must show `g`), wrong MAC, or the Pi is not on the same LAN segment. |
+| The NAS never turns off by itself | `cat /run/celeau-autoshutdown/status` names what keeps it on; check `systemctl status celeau-autoshutdown.timer`. |
+| FileBrowser shows an empty or small cloud | It started before the pool, or serves a branch instead of the pool. |
+| *TLS error* with a `ts.net` address | HTTPS certificates are not enabled in the tailnet, or `tailscale serve` is not running (`tailscale serve status`). |
+| FileBrowser cannot write | The cloud folder is not owned by the `user:` of `compose.yaml`. |
+| No USB drive detected | The drive is not seen as USB by `lsblk`, or the NAS uses it (system, SnapRAID, mergerfs, RAID, cloud folder): such disks are never listed. |

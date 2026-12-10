@@ -12,7 +12,7 @@ Earlier versions (v1, v2) were developed privately and are not published.
 - **Automatic shutdown** of the NAS when it is idle.
 - **Softer theme**: `#222222` and `#FAFAFA` replace pure black and white.
 - **Share by link** (Tailscale network only): 1 hour to permanent, optional password, *My shared links* to revoke; not offered to an account without the right. Existing member accounts must be allowed once (*Family & quotas*).
-- **Cloud toolbar** and **Express Sync** for everyone: the wake service of the Pi must answer `POST /sync` and `GET /sync/status` (see the README).
+- **Cloud toolbar** and **Express Sync** for everyone: the wake service of the Pi must answer `POST /sync` and `GET /sync/status` (see the [Raspberry Pi guide](https://github.com/Celeautech-Lab/CeleauCloud/blob/main/docs/RASPBERRY-PI.md#7-wake-service)).
 - **USB drives** plugged into the NAS: a window opens, copy or drag files into the cloud (*Upload > Import from a USB drive*), eject. Copy only, with quota and free space checked first.
 - A fuller **file explorer**: selection, shortcuts, drag and drop, open, share, ZIP downloads.
 - **NAS health alerts** for administrators: temperatures, SMART, SnapRAID errors, disk space.

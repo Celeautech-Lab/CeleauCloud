@@ -1,0 +1,334 @@
+# Raspberry Pi setup guide
+
+The Pi stays on: it wakes the NAS, runs the nightly SnapRAID sync and serves the wake service that [CeleauCloud](../README.md) uses. Do the [NAS guide](NAS.md) first.
+
+> **For experienced self-hosters.** This guide assumes you know what a command does before you type it.
+>
+> **Every value here is an example.** `pi-user` is your user on the Pi, `nas-user` your user on the NAS; replace `100.x.y.z`, `AA:BB:CC:DD:EE:FF` and the paths with yours. Nothing of your network is in the repository: addresses, MAC and paths come from configuration files, and only `*.example` files with made-up values are provided. Never commit your real ones.
+
+## Contents
+
+1. [Raspberry Pi OS](#1-raspberry-pi-os)
+2. [Tailscale](#2-tailscale)
+3. [Get the scripts](#3-get-the-scripts)
+4. [SSH key from the Pi to the NAS](#4-ssh-key-from-the-pi-to-the-nas)
+5. [Wake-on-LAN tool](#5-wake-on-lan-tool)
+6. [Night sync script](#6-night-sync-script)
+7. [Wake service](#7-wake-service)
+8. [Final checks](#8-final-checks)
+9. [Troubleshooting](#9-troubleshooting)
+
+---
+
+## 1. Raspberry Pi OS
+
+Install **Raspberry Pi OS Lite** with [Raspberry Pi Imager](https://www.raspberrypi.com/software/), connect the Pi to the **same local network as the NAS** (wired preferably), and enable SSH (in the imager, or `sudo raspi-config` › *Interface Options* › *SSH*).
+
+The app connects to the Pi over SSH too (dashboard, updates, SnapRAID page, console): generate or import a key in the app and install it on the Pi ([SSH connection](../README.md#3-setup-wizard-administrators)).
+
+## 2. Tailscale
+
+```bash
+curl -fsSL https://tailscale.com/install.sh | sh
+sudo tailscale up
+tailscale ip -4          # note the 100.x.y.z address of the Pi
+```
+
+Disable key expiry for the Pi in the Tailscale admin console ([key expiry](https://tailscale.com/kb/1028/key-expiry)).
+
+## 3. Get the scripts
+
+Everything is in [`server/pi/`](../server/pi/):
+
+| File | What |
+| --- | --- |
+| `synchro_nuit.sh`, `synchro.conf.example` | night SnapRAID sync |
+| `wake_api.py`, `celeau-wake.service`, `celeau-wake.override.conf.example`, `wake.env.example` | wake service |
+| `test_synchro_nuit.sh` | tests of the night script |
+
+From a clone of this repository:
+
+```bash
+scp -r server/pi pi-user@100.x.y.z:celeau-pi
+```
+
+## 4. SSH key from the Pi to the NAS
+
+Both the night script and Express Sync log in to the NAS with a key of the Pi, without a password prompt. As `pi-user`, on the Pi:
+
+```bash
+ssh-keygen -t ed25519 -f ~/.ssh/id_ed25519      # no passphrase: it runs unattended
+ssh-copy-id -i ~/.ssh/id_ed25519.pub nas-user@100.x.y.z
+ssh -o BatchMode=yes nas-user@100.x.y.z exit && echo OK
+```
+
+The first manual connection records the NAS host key: without it, the unattended `ssh` fails. A key without passphrase gives whoever holds the Pi's files access to `nas-user`: keep the sudo rules of that user narrow if you can.
+
+On the NAS, `nas-user` needs the [`NOPASSWD` rules for the Pi scripts](NAS.md#sudo). Check from the Pi:
+
+```bash
+ssh -o BatchMode=yes nas-user@100.x.y.z sudo -n snapraid -c /etc/snapraid.conf status
+```
+
+(Use the path of [your SnapRAID configuration](NAS.md#4-snapraid); with OMV it is under `/etc/snapraid/`.)
+
+## 5. Wake-on-LAN tool
+
+```bash
+sudo apt install wakeonlan
+```
+
+The night script calls `wakeonlan`. The wake service needs no tool: it sends the packet itself. (`etherwake`, which needs root, only matters if you use a script of your own.)
+
+## 6. Night sync script
+
+**The script can be installed wherever you like**, as long as the crontab and the app's setting point to it. The paths below are a suggestion.
+
+```bash
+cd ~/celeau-pi
+sudo install -d -m 755 /etc/celeau
+sudo install -m 755 synchro_nuit.sh /usr/local/bin/synchro_nuit.sh
+sudo install -m 600 synchro.conf.example /etc/celeau/synchro.conf   # then edit it
+sudo chown pi-user /etc/celeau/synchro.conf                         # the user cron runs as
+mkdir -p ~/scripts                                                  # folder of LOG_FILE
+nano /etc/celeau/synchro.conf
+```
+
+### Every key of synchro.conf
+
+The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `NAS_SSH` and `NAS_MAC` are mandatory.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `NAS_SSH` | none | The NAS as `ssh` reaches it: `nas-user@100.x.y.z` (or MagicDNS name). |
+| `NAS_MAC` | none | MAC address of the NAS, for Wake-on-LAN. |
+| `SNAPRAID_CONF` | `/etc/snapraid.conf` | SnapRAID configuration **on the NAS**. No spaces. With OMV, set it to the file under `/etc/snapraid/`. |
+| `SNAPRAID_CMD` | `sudo -n snapraid` | How to run SnapRAID there. |
+| `LOG_FILE` | `$HOME/synchro.log` | The journal the app reads. Its folder must exist. |
+| `SSH_KEY` | empty | Private key `ssh` must use (`-i`). Empty: the default keys of the user. Set it if the script runs as another user, root included. |
+| `SSH_OPTS` | `-o BatchMode=yes -o ConnectTimeout=5` | Other `ssh` options. |
+| `WAKE_WAIT_MAX` | `900` | Seconds to wait for the NAS to answer `ssh` after waking it. |
+| `WAKE_POLL` | `3` | Seconds between two tries. |
+| `AUTOSHUTDOWN_INSTALLED` | `yes` | `yes`: the script never powers the NAS off, the [automatic shutdown](NAS.md#12-automatic-shutdown) does. `no`: it powers it off at the end, only if it woke it. |
+| `NAS_POWEROFF_CMD` | `sudo -n systemctl poweroff` | Command used with `no`. |
+| `SCRUB_DAY` | `7` | Weekly scrub after a good sync: `1` Monday … `7` Sunday, `0` never. |
+| `SCRUB_ARGS` | `-p 5 -o 10` | 5 % of the array, blocks at least 10 days old. |
+| `LOCK_FILE` | `${TMPDIR:-/tmp}/celeau-synchro.lock` | Prevents two runs at once. |
+| `LOCK_METHOD` | `auto` | `auto` uses `flock`; `dir` locks with a folder. |
+| `DISK_MOUNTS` | empty | Mount points **on the NAS** to watch, space separated (no space inside a path), for example `/srv/mergerfs/pool`. |
+| `DISK_FULL_PERCENT` | `90` | From this use, a `disk FULL` line is written. |
+| `SMART_DISKS` | empty | Device names on the NAS (`sda sdb`) whose SMART verdict and attributes 5, 197, 198 are read. Needs `sudo` for `smartctl`. Names can change between boots: check with `lsblk`. |
+
+**`CELEAU_SYNC_CONF`** is an environment variable, not a key: it points the script at another configuration, to try one without touching the real one:
+
+```bash
+CELEAU_SYNC_CONF=~/synchro-test.conf /usr/local/bin/synchro_nuit.sh
+```
+
+Careful: such a test still wakes the NAS and syncs; give the test file its own `LOG_FILE`.
+
+### What a run does
+
+* takes a lock, so that two runs never overlap;
+* writes `=== <date> start ===`;
+* if the NAS answers `ssh exit`, it is **not woken**; otherwise `wakeonlan <MAC>`, then it asks `ssh exit` again until `WAKE_WAIT_MAX`, and if the NAS never answers writes `sync FAILED (serveur injoignable)` (the script's wording, French for "server unreachable");
+* runs `snapraid -c <config> sync` on the NAS: `sync OK` or `sync FAILED (<code>)`;
+* on `SCRUB_DAY`, after a good sync, a small scrub: `scrub OK` or `scrub FAILED (<code>)`;
+* checks `DISK_MOUNTS` and `SMART_DISKS`;
+* powers the NAS off **only if it woke it and `AUTOSHUTDOWN_INSTALLED=no`**;
+* writes `=== <date> end ===`.
+
+Exit code: `0` all good (also when another run was already going), `1` a sync or scrub failed or the NAS did not answer, `2` the configuration cannot be read or lacks `NAS_SSH` / `NAS_MAC`.
+
+### Test it by hand
+
+```bash
+/usr/local/bin/synchro_nuit.sh; echo "exit $?"
+tail -n 20 ~/scripts/synchro.log
+```
+
+Try it once with the NAS on and once with the NAS off. The script's own tests (fake `ssh` and `wakeonlan`): `bash server/pi/test_synchro_nuit.sh`.
+
+### Schedule it
+
+`crontab -e` as `pi-user` (the owner of the configuration and of the SSH key):
+
+```
+30 3 * * * /usr/local/bin/synchro_nuit.sh
+```
+
+Or let CeleauCloud do it: *SnapRAID › Nightly sync schedule* writes `<script> >> <log> 2>&1` in the crontab.
+
+### Tell the app
+
+**Dashboard › ⋮ of the Raspberry Pi card › Sync script** (absolute paths, or `~/…`):
+
+* *SnapRAID sync script*: `/usr/local/bin/synchro_nuit.sh`
+* *Sync log file (synchro.log)*: the `LOG_FILE` of the configuration, **written the same way**
+* *Run the Pi script as root*: only if your script needs it
+* *Schedule lives in the root crontab*: if the job is in `sudo crontab -e`
+
+### Format of synchro.log
+
+The app reads these lines (times are the Pi's local time; any other line is ignored). It also shows this list in *Sync script › Format of the sync log*.
+
+```
+=== YYYY-MM-DD HH:MM:SS start ===
+sync OK                                or: sync FAILED (<code>)
+scrub OK                               or: scrub FAILED (<code>)
+smart WARNING <disk> <detail>          (only with SMART_DISKS)
+smart UNREADABLE <disk>                (smartctl gave no verdict)
+disk FULL <mount point> <percent>      (only with DISK_MOUNTS)
+disk UNREADABLE <mount point>          (df gave nothing)
+=== YYYY-MM-DD HH:MM:SS end ===
+```
+
+* `<code>` is the exit code, or a few words (`sync FAILED (serveur injoignable)`).
+* A run without an `end` line was cut short.
+* `smart WARNING` means a failed health verdict, or attribute 5, 197 or 198 above zero.
+* `smart UNREADABLE` / `disk UNREADABLE`: a listed disk or mount point could not be read at all (wrong name, `smartctl` missing, no `sudo`, a disk that does not answer). It is shown as an alert: silence only ever means that the check was made.
+
+**Your own script keeps working** if it writes the `start` / `end` and `sync OK` / `sync FAILED (<code>)` lines (and `scrub …`). If it powers the NAS off when done, remember that someone may be using it: with the automatic shutdown installed you can remove that step.
+
+### Updating the scripts
+
+After an update of CeleauCloud, copy `server/pi/` again and reinstall (your configuration files are not touched):
+
+```bash
+sudo install -m 755 synchro_nuit.sh /usr/local/bin/synchro_nuit.sh
+sudo install -m 755 wake_api.py /usr/local/lib/celeau/wake_api.py
+sudo systemctl restart celeau-wake
+```
+
+## 7. Wake service
+
+This is the only way the app wakes the NAS: every wake button, for every role, uses a small HTTP service running on the Pi, [`wake_api.py`](../server/pi/wake_api.py) (Python 3, standard library only, every value from the environment). It also starts **Express Sync**.
+
+### Install
+
+```bash
+cd ~/celeau-pi
+sudo install -d -m 755 /usr/local/lib/celeau /etc/celeau
+sudo install -m 755 wake_api.py /usr/local/lib/celeau/wake_api.py
+sudo install -m 600 wake.env.example /etc/celeau/wake.env       # then edit it
+sudo install -m 644 celeau-wake.service /etc/systemd/system/
+sudo nano /etc/celeau/wake.env
+```
+
+Keep `wake.env` owned by root with mode `600`: systemd reads it before starting the service.
+
+### wake.env
+
+systemd reads this file: `KEY=value`, no `export`, no spaces around `=`.
+
+| Key | Default | Meaning |
+| --- | --- | --- |
+| `WAKE_TOKEN` | required | Long random secret: `openssl rand -hex 32`. |
+| `NAS_MAC` | required | MAC address of the NAS. |
+| `NAS_IP` | required | Address used to see whether the NAS is up (its Tailscale address if you use `tailscale serve`). |
+| `NAS_PORT` | `8080` | TCP port tried on `NAS_IP`. **With `tailscale serve`, FileBrowser's 8080 listens on loopback only: use `443`.** With the port published on the Tailscale address: `8080`. |
+| `BROADCAST` | `255.255.255.255` | Where the magic packet goes: the broadcast address of the Pi's LAN. |
+| `BIND_IP` | required | **The Tailscale address of the Pi** (`tailscale ip -4`). Never a public interface, never behind a port forward. |
+| `PORT` | `8787` | Port of the service. |
+| `SYNC_CMD` | empty | Command of Express Sync (one line, run without a shell: no pipes, no `&&`). Empty: `POST /sync` answers `501`. |
+| `SYNC_MIN_INTERVAL` | `60` | Seconds between two syncs asked. |
+| `SYNC_TIMEOUT` | `21600` | Longest a sync may last (6 hours). |
+
+### Express Sync needs a real user
+
+Skip this if you only want the wake: keep `SYNC_CMD` empty and the default unit.
+
+`SYNC_CMD` runs `ssh` to the NAS, for example:
+
+```
+SYNC_CMD=ssh -i /home/pi-user/.ssh/id_ed25519 -o BatchMode=yes -o ConnectTimeout=10 nas-user@100.x.y.z sudo -n snapraid -c /etc/snapraid.conf sync
+```
+
+With the unit's default `DynamicUser=yes` the service has no entry in `/etc/passwd` and `ssh` stops with *No user exists for uid …*. Run it as the Pi user that owns the key:
+
+```bash
+sudo systemctl edit celeau-wake
+```
+
+and paste the lines of [`celeau-wake.override.conf.example`](../server/pi/celeau-wake.override.conf.example), with your user in place of `<user>`:
+
+```ini
+[Service]
+DynamicUser=no
+User=<user>
+# ssh reads ~/.ssh and writes known_hosts.
+ProtectHome=read-only
+ReadWritePaths=/home/<user>/.ssh
+```
+
+That user must have connected to the NAS once ([section 4](#4-ssh-key-from-the-pi-to-the-nas)), so that its host key is known.
+
+### Start it
+
+```bash
+sudo systemctl daemon-reload
+sudo systemctl enable --now celeau-wake
+systemctl status celeau-wake
+journalctl -u celeau-wake -n 20
+```
+
+### Test it
+
+From any tailnet device (or the Pi itself):
+
+```bash
+curl -s -H "Authorization: Bearer <token>" http://<pi-tailscale-ip>:8787/status         # {"nas": "up"} or {"nas": "down"}
+curl -s -i -X POST -H "Authorization: Bearer <token>" http://<pi-tailscale-ip>:8787/wake
+curl -s -H "Authorization: Bearer <token>" http://<pi-tailscale-ip>:8787/sync/status
+curl -s -i http://<pi-tailscale-ip>:8787/status                                          # 401 without the token
+```
+
+`POST …/sync` really starts a sync.
+
+### HTTP contract
+
+Any service that answers this contract works too.
+
+| Request | Answer |
+|---|---|
+| `GET /status` | `200 {"nas":"up"}` or `200 {"nas":"down"}` |
+| `POST /wake` | `202 {"sent":true}`; `429` if called less than 30 s after the previous one |
+| `POST /sync` | `202 {"started":true}`; `409` one is already running; `429` asked again too soon (`SYNC_MIN_INTERVAL`); `503` the NAS is off (wake it first); `501 {"error":"sync_not_configured"}` no `SYNC_CMD` |
+| `GET /sync/status` | `200 {"state":"idle\|running\|done\|failed","started":"<ISO 8601 or null>","finished":"<ISO 8601 or null>","exit_code":<int or null>,"detail":"<last lines of SnapRAID's output or null>"}` |
+| any of these without the right `Authorization: Bearer <token>` | `401` |
+| any other path | `404` |
+
+The traffic is plain HTTP: it is protected because it only travels inside your tailnet.
+
+### Tell the app
+
+On each device: the first card of the sign-in screen, or **Settings › Connections › Wake service**: the address `http://<pi-tailscale-ip>:8787`, the token, then *Test*. The token is kept in the system keychain / keystore. A [*Family profile*](../README.md#export-and-import-settings) export carries both values.
+
+What the app then does with it: [wake, power](../README.md#wake-power-and-automatic-shutdown) and [Express Sync](../README.md#snapraid-page).
+
+## 8. Final checks
+
+- [ ] `tailscale status` shows the Pi and the NAS; key expiry is disabled for both.
+- [ ] `ssh -o BatchMode=yes nas-user@100.x.y.z exit` succeeds on the Pi.
+- [ ] `wakeonlan <MAC>` wakes the powered-off NAS.
+- [ ] A run of the night script ends with `sync OK` and an `end` line.
+- [ ] `crontab -l` shows the job.
+- [ ] `curl …/status` answers `up` with the NAS on, `down` with it off.
+- [ ] The wake service restarts after a reboot of the Pi (`systemctl status celeau-wake`).
+- [ ] In the app: *Test connection* of the Pi, *Test* of the wake service, and the sync log on the SnapRAID page.
+
+Next: [install the app](../README.md#install-the-app).
+
+## 9. Troubleshooting
+
+| Symptom | Fix |
+| --- | --- |
+| `synchro_nuit: cannot read …` | The configuration file is not readable by the user that runs the script (`chown`). |
+| `sync FAILED (serveur injoignable)` while the NAS is on | The unattended `ssh` fails: run `ssh -o BatchMode=yes <NAS_SSH> exit` as the same user (unknown host key, key not authorised). |
+| `sync FAILED (<code>)` | Run the same `snapraid` command by hand: missing `sudo` rule, wrong `SNAPRAID_CONF`, a disk not mounted, or SnapRAID asking for `--force-empty` (see [Force sync](../README.md#snapraid-page)). |
+| The wake request is sent but the NAS stays off | Wake-on-LAN disabled in the BIOS or on the card, wrong MAC, wrong `BROADCAST`, or the Pi is not on the same LAN segment. |
+| `/status` says `down` while the NAS is on | `NAS_PORT` is not reachable on `NAS_IP` (loopback-only FileBrowser: use `443`). |
+| The service does not start | `journalctl -u celeau-wake`: a missing key, or `BIND_IP` is not an address of the Pi yet. |
+| Express Sync: *No user exists for uid* | Add the [override](#express-sync-needs-a-real-user). |
+| Express Sync *not set up* in the app | `SYNC_CMD` is empty; set it and `sudo systemctl restart celeau-wake`. |
+| Cron job never runs | `crontab -l` for the right user; the script must be executable. |

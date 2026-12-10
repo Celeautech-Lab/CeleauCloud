@@ -3,7 +3,7 @@
 None are committed yet: they must be taken on a **demo setup with made-up data**
 (no real file names, member names, addresses or disk identifiers on screen).
 Name them as below (PNG, about 1280 px wide for desktop, 1080 px for phones) and
-reference them from the main README.
+reference them from the [main README](../../README.md#screenshots).
 
 | File | What |
 |---|---|
