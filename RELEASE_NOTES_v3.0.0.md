@@ -1,7 +1,5 @@
 CeleauCloud 3.0 turns your NAS into a **family cloud**: separate accounts, quotas, a trash, phone backup, and one button to wake the server, for everyone.
 
-> **Pre-release.** Native builds and real-device behaviour have had limited testing. Keep a copy of important files elsewhere.
-
 Earlier versions (v1, v2) were developed privately and are not published.
 
 ## Highlights
@@ -10,8 +8,7 @@ Earlier versions (v1, v2) were developed privately and are not published.
 - **Quotas** per member (GB or TB) and for the Family folder, enforced by the app before every upload, copy and move, and never more in total than the server holds (minus a margin).
 - **Provisional passwords** that members replace at their first sign-in, and **one App Lock per account**.
 - **Automatic shutdown** of the NAS when it is idle.
-- **Softer theme**: `#222222` and `#FAFAFA` replace pure black and white.
-- **Share by link** (Tailscale network only): 1 hour to permanent, optional password, *My shared links* to revoke; not offered to an account without the right. Existing member accounts must be allowed once (*Family & quotas*).
+- **Share by link** (Tailscale network only): 1 hour to permanent, optional password, *My shared links* to revoke; not offered to an account without the right.
 - **Cloud toolbar** and **Express Sync** for everyone: the wake service of the Pi must answer `POST /sync` and `GET /sync/status` (see the [Raspberry Pi guide](https://github.com/Celeautech-Lab/CeleauCloud/blob/main/docs/guide/02-raspberry-pi.md#28-wake-service)).
 - **USB drives** plugged into the NAS: a window opens, copy or drag files into the cloud (*Upload > Import from a USB drive*), eject. Copy only, with quota and free space checked first.
 - A fuller **file explorer**: selection, shortcuts, drag and drop, open, share, ZIP downloads.
