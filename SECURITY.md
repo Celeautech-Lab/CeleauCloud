@@ -116,7 +116,7 @@ How to set up the server side this way: [NAS guide](docs/NAS.md) and
   passwords (`echo … | sudo -S`, `sshpass`, `--password=`): use the secure *sudo
   password* field instead.
 * **CI supply chain**: GitHub Actions are pinned to commit SHAs and the token is
-  read-only (write access only in the release job of tags).
+  read-only (write access, and attestation, only in the release job of tags).
   The only repository secrets are the optional Android signing key.
 * **Platform permissions**: macOS sandbox entitlements for network
   client/server (SSH and FileBrowser, local media proxy), user-selected files
@@ -124,6 +124,9 @@ How to set up the server side this way: [NAS guide](docs/NAS.md) and
   local network access. Android asks for photo access only when phone backup is
   enabled, and for permission to install an update only when you press
   *Install*.
+* **Downloads**: the release files are not signed by Apple or Microsoft. They
+  come with checksums and build provenance attestations: see
+  [Verify your download](README.md#verify-your-download).
 
 ## What it does not protect against
 

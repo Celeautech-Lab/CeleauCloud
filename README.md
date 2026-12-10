@@ -28,6 +28,7 @@
 - [How it was built](#how-it-was-built)
 - [Server side](#server-side)
 - [Install the app](#install-the-app)
+- [Verify your download](#verify-your-download)
 - [First launch and configuration](#first-launch-and-configuration)
 - [Using the app](#using-the-app)
 - [Security and privacy](#security-and-privacy)
@@ -148,7 +149,7 @@ Only Windows and Android have been [tested on real devices](#what-has-been-teste
 
 **Tailscale must be installed and signed in to your tailnet on the device that runs the app** (<https://tailscale.com/download>).
 
-None of these binaries carry a certificate that Apple or Microsoft recognises, so your system may warn you.
+None of these binaries carry a certificate that Apple or Microsoft recognises, so your system may warn you. [Verify your download](#verify-your-download) first.
 
 ### Windows
 
@@ -203,6 +204,41 @@ At launch the app asks GitHub for the latest **stable** release of this reposito
 * **iOS, macOS, Linux**: shows how to update by hand, with a link to the release.
 
 Every download is verified against the `SHA256SUMS.txt` published by CI; a file that does not match is deleted. The checksum protects against damaged or truncated downloads, not against someone who controls the GitHub repository.
+
+---
+
+## Verify your download
+
+Download `SHA256SUMS.txt` from the same release.
+
+**Windows** (PowerShell, in the download folder; `True` means the file matches):
+
+```powershell
+$file = "CeleauCloud-windows-x64-setup.exe"
+$expected = (Select-String -Path SHA256SUMS.txt -SimpleMatch "  $file").Line.Split(" ")[0]
+(Get-FileHash $file -Algorithm SHA256).Hash -eq $expected
+```
+
+**Linux**:
+
+```bash
+sha256sum -c SHA256SUMS.txt --ignore-missing
+```
+
+**macOS** (the two sums must be identical):
+
+```bash
+shasum -a 256 CeleauCloud-macos.zip
+grep CeleauCloud-macos.zip SHA256SUMS.txt
+```
+
+**Build provenance** (any system, with the [GitHub CLI](https://cli.github.com/) signed in):
+
+```bash
+gh attestation verify CeleauCloud-windows-x64-setup.exe --repo Celeautech-Lab/CeleauCloud
+```
+
+A successful verification proves that this exact file was built by the CI of this public repository, from its code. It does not replace a signature that Windows or macOS recognises, and says nothing about the quality of the code.
 
 ---
 

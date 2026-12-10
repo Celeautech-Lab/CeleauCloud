@@ -294,6 +294,10 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      # Build provenance attestations: an OIDC identity to sign with, and the
+      # right to store the attestations. They need a public repository.
+      id-token: write
+      attestations: write
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
         with:
@@ -304,6 +308,11 @@ jobs:
           merge-multiple: true
       - name: Publish checksums
         run: cd dist && sha256sum * > ../SHA256SUMS.txt && mv ../SHA256SUMS.txt .
+      # Checked with `gh attestation verify <file> --repo <owner>/<repo>`.
+      - name: Attest build provenance
+        uses: actions/attest-build-provenance@4d101475d8b20a2381f78447822ac1eab6504dd8 # v4.2.2
+        with:
+          subject-path: dist/*
       - name: Release notes
         id: notes
         run: |

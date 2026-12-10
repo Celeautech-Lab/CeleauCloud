@@ -93,7 +93,7 @@ shellcheck -s bash -S error server/*/*.sh
 
 Each build job generates its platform folder with the bootstrap script and uploads its artifact to the run page. A newer run on the same ref cancels the previous one.
 
-**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`. The Windows job installs Inno Setup from Chocolatey when the runner lacks it.
+**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`, `id-token: write` and `attestations: write`. The Windows job installs Inno Setup from Chocolatey when the runner lacks it.
 
 ## Releasing
 
@@ -105,7 +105,7 @@ Each build job generates its platform folder with the bootstrap script and uploa
 git tag v3.0.0 && git push origin v3.0.0
 ```
 
-The release job gathers every artifact, writes `SHA256SUMS.txt` and publishes the release. `v3.0.0` and tags containing a `-` are marked as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release.
+The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](../README.md#verify-your-download) for all published files and publishes the release. `v3.0.0` and tags containing a `-` are marked as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
 
 ## Signing secrets
 
