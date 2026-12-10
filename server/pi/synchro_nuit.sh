@@ -4,7 +4,7 @@
 #
 # Wakes the NAS if it is off, runs `snapraid sync` on it over SSH, once a week
 # a small `snapraid scrub`, and writes one block per run to the journal the app
-# reads (see "Format of synchro.log" in docs/RASPBERRY-PI.md):
+# reads (see "Format of synchro.log" in docs/guide/02-raspberry-pi.md):
 #
 #   === 2030-01-02 03:00:01 start ===
 #   sync OK                          or: sync FAILED (<code>)

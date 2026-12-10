@@ -38,8 +38,8 @@ program with unknown future vulnerabilities:
 * Members' files are isolated by FileBrowser rules **and** by the app, which
   never shows another member's folder, the administrator included.
 
-How to set up the server side this way: [NAS guide](docs/NAS.md) and
-[Raspberry Pi guide](docs/RASPBERRY-PI.md).
+How to set up the server side this way: [NAS guide](docs/guide/01-nas.md) and
+[Raspberry Pi guide](docs/guide/02-raspberry-pi.md).
 
 ## Security model in detail
 
@@ -126,7 +126,7 @@ How to set up the server side this way: [NAS guide](docs/NAS.md) and
   *Install*.
 * **Downloads**: the release files are not signed by Apple or Microsoft. They
   come with checksums and build provenance attestations: see
-  [Verify your download](README.md#verify-your-download).
+  [Verify your download](docs/guide/03-install-the-app.md#32-verify-your-download).
 
 ## What it does not protect against
 

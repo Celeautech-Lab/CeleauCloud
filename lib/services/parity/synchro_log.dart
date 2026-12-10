@@ -18,7 +18,7 @@
 /// Any other line (SnapRAID's own output, for instance) is ignored.
 library;
 
-/// The exact format, as shown in the app and in docs/RASPBERRY-PI.md.
+/// The exact format, as shown in the app and in docs/guide/02-raspberry-pi.md.
 const synchroLogFormatHelp =
     '''
 === YYYY-MM-DD HH:MM:SS start ===

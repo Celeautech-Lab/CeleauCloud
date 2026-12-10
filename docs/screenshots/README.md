@@ -1,19 +1,47 @@
 # Screenshots
 
-None are committed yet: they must be taken on a **demo setup with made-up data**
-(no real file names, member names, addresses or disk identifiers on screen).
-Name them as below (PNG, about 1280 px wide for desktop, 1080 px for phones) and
-reference them from the [main README](../../README.md#screenshots).
+Every image of this folder is **drawn from the real screens of the app, with
+made-up data**: no real server, file, member name, address or disk. They are used
+by the [README](../../README.md) and the [guide](../guide/README.md).
 
 | File | What |
 |---|---|
-| `cloud-desktop.png` | Cloud, grid view, with the left menu |
-| `cloud-phone.png` | Cloud on a phone, with the drawer open |
-| `dashboard.png` | Dashboard: NAS and Pi cards, disks with their roles |
-| `alerts.png` | Alerts, with a few read and unread items |
-| `snapraid.png` | SnapRAID page (last sync, scrub, Express Sync) |
+| `cloud-desktop.png` | Cloud of an administrator, grid view, with the left menu |
+| `cloud-desktop-dark.png` | The same in the dark theme |
+| `cloud-phone.png` | Cloud of a member on a phone |
+| `menu-phone.png` | Menu of an administrator on a phone |
+| `wake-phone.png` | Wake panel of a member, NAS off |
+| `dashboard.png` | Dashboard: health, auto shutdown, NAS and Pi cards, disks |
+| `dashboard-dark.png` | The same in the dark theme |
+| `alerts.png` | Alerts, read and unread |
+| `snapraid.png` | SnapRAID page: Express Sync, parity and scrub, sync log, schedule |
 | `family.png` | Family & quotas |
-| `usb-backup.png` | Backup to a USB drive, live output of a run |
 | `versions.png` | The Versions dialog of a file |
-| `consoles.png` | A console tab |
-| `settings.png` | Settings |
+| `share.png` | Sharing a folder by link |
+| `settings.png` | Settings: cloud, server storage, appearance |
+
+## Generate them again
+
+From the repository root:
+
+```bash
+flutter pub get
+flutter test tool/screenshots/screenshots_test.dart
+```
+
+It also writes `docs/images/logo_wide_light.png`, the logo shown on GitHub in the
+dark theme, from `assets/images/logo_wide.png`.
+
+* The tool is in [`tool/screenshots/`](../../tool/screenshots/): `demo.dart`
+  holds the made-up server, files, pictures and command outputs,
+  `screenshots_test.dart` the screens to draw. It talks to a fake FileBrowser on
+  the loopback address only.
+* It is **not** part of `flutter test` (which runs `test/`) nor of CI: rendering
+  differs from one system to another, so the images are not compared.
+* The pictures of the gallery are drawn by the tool: no photograph.
+* The fonts come from the Flutter SDK; the monospace one from the system.
+* Dates on screen are relative to the day of the run, so the images change from
+  one run to the next.
+* **Look at every image before committing it.**
+* `flutter pub get` may rewrite `analysis_options.yaml` and create
+  `linux/flutter/generated_*`: do not commit those.

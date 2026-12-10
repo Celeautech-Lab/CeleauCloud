@@ -105,7 +105,7 @@ class NodeCommandsPage extends StatelessWidget {
           text:
               'Reboot, shutdown and updates run as root. Store the sudo '
               'password in the SSH connection of the device, or allow '
-              'passwordless sudo for the SSH user (see the README).',
+              'passwordless sudo for the SSH user (see docs/guide/04-first-setup.md).',
         ),
       ],
     ),

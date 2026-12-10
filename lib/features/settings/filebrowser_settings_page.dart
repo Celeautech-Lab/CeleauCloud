@@ -335,7 +335,7 @@ class _FileBrowserSettingsFormState extends ConsumerState<FileBrowserSettingsFor
                         'FileBrowser no longer receives security fixes. Keep it '
                         'reachable only through your tailnet (never forward its port '
                         'to the internet). Family members need their own account, '
-                        'created in "Family accounts". See the README.',
+                        'created in "Family & quotas". See docs/guide/05-family.md.',
                   ),
                   const SizedBox(height: 16),
                   Wrap(

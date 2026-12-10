@@ -105,7 +105,7 @@ Each build job generates its platform folder with the bootstrap script and uploa
 git tag v3.0.0 && git push origin v3.0.0
 ```
 
-The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](../README.md#verify-your-download) for all published files and publishes the release. `v3.0.0` and tags containing a `-` are marked as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
+The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](guide/03-install-the-app.md#32-verify-your-download) for all published files and publishes the release. `v3.0.0` and tags containing a `-` are marked as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
 
 ## Signing secrets
 
@@ -179,9 +179,11 @@ scripts/bootstrap.sh|.ps1     # flutter create + launcher icons (+ iOS Info.plis
 .github/workflows/build.yml   # CI: analyze, test, build 5 platforms, release
 CHANGELOG.md, RELEASE_NOTES_v3.0.0.md   # release notes
 SECURITY.md                   # security model, how to report a problem
-docs/                         # NAS.md, RASPBERRY-PI.md, BUILDING.md
+docs/guide/                   # the step by step tutorial
+docs/BUILDING.md              # this page
 docs/dev/                     # CLAUDE.md (project rules)
-docs/screenshots/             # screenshots to add (list in its README)
+docs/screenshots/             # generated screenshots (see its README)
+tool/screenshots/             # draws them from the real screens, with made-up data
 ```
 
 ## Branding: logos and app icon

@@ -157,7 +157,7 @@ class WakeService {
 
   static const _noSync =
       'This wake service cannot start a sync yet: update it on the Raspberry '
-      'Pi (see docs/RASPBERRY-PI.md).';
+      'Pi (see docs/guide/02-raspberry-pi.md).';
 
   Future<SyncStart> startSync() async {
     final (code, _) = await _send('POST', 'sync');

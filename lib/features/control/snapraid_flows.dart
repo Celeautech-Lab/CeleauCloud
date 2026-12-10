@@ -362,7 +362,7 @@ Future<void> showSyncNotConfigured(
         admin
             ? 'Express Sync is not set up on the Raspberry Pi. Set SYNC_CMD '
                   'in the environment file of the wake service and restart it '
-                  '(see docs/RASPBERRY-PI.md, "Wake service").'
+                  '(see docs/guide/02-raspberry-pi.md, "Wake service").'
             : 'Express Sync is not set up on the Raspberry Pi. Tell your '
                   'administrator.',
       ),

@@ -60,7 +60,7 @@ Future<void> setAutoShutdown(WidgetRef ref, int minutes) async {
   if (result.exitCode == 3) {
     throw const CommandFailedError(
       3,
-      'The auto shutdown is not installed on the NAS (see docs/NAS.md).',
+      'The auto shutdown is not installed on the NAS (see docs/guide/01-nas.md).',
     );
   }
   if (!result.ok) throw CommandFailedError(result.exitCode, result.output);
@@ -90,7 +90,7 @@ Future<void> setAutoShutdownDryRun(WidgetRef ref, bool dryRun) async {
   if (result.exitCode == 3) {
     throw const CommandFailedError(
       3,
-      'The auto shutdown is not installed on the NAS (see docs/NAS.md).',
+      'The auto shutdown is not installed on the NAS (see docs/guide/01-nas.md).',
     );
   }
   if (!result.ok) throw CommandFailedError(result.exitCode, result.output);
