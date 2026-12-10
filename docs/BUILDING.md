@@ -105,7 +105,7 @@ Each build job generates its platform folder with the bootstrap script and uploa
 git tag v3.0.0 && git push origin v3.0.0
 ```
 
-The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](guide/03-install-the-app.md#32-verify-your-download) for all published files and publishes the release. `v3.0.0` and tags containing a `-` are marked as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
+The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](guide/03-install-the-app.md#32-verify-your-download) for all published files and publishes the release. Tags containing a `-` (and, in the workflow, `v3.0.0`) are published as **pre-releases**, which the in-app update check does not offer; `v3.0.0` was then switched to a full release by hand. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
 
 ## Signing secrets
 
