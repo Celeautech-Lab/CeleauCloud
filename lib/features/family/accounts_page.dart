@@ -27,7 +27,7 @@ import '../../services/storage/storage_layout.dart';
 import '../shell/active_tab.dart';
 import 'password_fields.dart';
 
-/// Family accounts: create, delete, passwords, quotas. Administrators only.
+/// Family & quotas: create, delete, passwords, quotas. Administrators only.
 class AccountsPage extends ConsumerStatefulWidget {
   const AccountsPage({super.key});
 

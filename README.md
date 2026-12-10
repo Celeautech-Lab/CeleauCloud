@@ -47,7 +47,7 @@ It is the control panel of **one household's home server**, small and deliberate
     <td width="50%" valign="top">
       <h3>A family cloud</h3>
       <p>A private account and folder for each person, a shared <i>Family</i> folder, and quotas.</p>
-      <img src="docs/screenshots/family.png" alt="Family accounts and quotas">
+      <img src="docs/screenshots/family.png" alt="Family &amp; quotas">
     </td>
     <td width="50%" valign="top">
       <h3>Photos back themselves up</h3>

@@ -43,7 +43,9 @@ The platform folders are not committed. `bootstrap` runs `flutter create`, which
 
 To generate only some platforms: `bash scripts/bootstrap.sh android,linux` (PowerShell: `-Platforms "windows,android"`).
 
-`flutter pub get` and `flutter analyze` rewrite `analysis_options.yaml` and create `linux/flutter/generated_*`: do not commit those. `pubspec.lock` is not tracked.
+`.gitignore` ignores everything `flutter create`, `flutter pub get` and the builds write in the platform folders. Only the hand-written files listed there are tracked: add a line for a new one. `pubspec.lock` is not tracked.
+
+`flutter pub get` adds `android/**`, `ios/**`, `linux/**`, `macos/**` or `windows/**` to the analyzer exclusions of `analysis_options.yaml` when one is missing for a folder that exists: all are already listed, so the file stays untouched.
 
 ## Local release builds
 
@@ -76,24 +78,26 @@ shellcheck -s bash -S error server/*/*.sh
 
 [`.github/workflows/build.yml`](../.github/workflows/build.yml) runs on:
 
-* pushes to `main`;
+* pushes to any branch;
 * pull requests;
 * tags `v*`;
-* *Run workflow* (manual), with two options: **all_platforms** and **android**.
+* *Run workflow* (manual).
+
+Every run builds the five platforms (the repository is public, so the minutes are free). Only a `v*` tag creates a release.
 
 | Job | When | Output (artifact) |
 | --- | --- | --- |
 | **Analyze & test** (`flutter analyze`, `flutter test`, server script tests, ShellCheck) | always | |
-| **Windows (x64)** | everything but pull requests | `CeleauCloud-windows-x64`: ZIP and installer |
-| **Android (APK)** | tags, `all_platforms` or `android` | `CeleauCloud-android` |
-| **Linux (x64)** | tags, `all_platforms` | `CeleauCloud-linux-x64` |
-| **macOS (universal)** | tags, `all_platforms` | `CeleauCloud-macos` |
-| **iOS (unsigned)** | tags, `all_platforms` | `CeleauCloud-ios-unsigned` |
+| **Windows (x64)** | always | `CeleauCloud-windows-x64`: ZIP and installer |
+| **Android (APK)** | always | `CeleauCloud-android` |
+| **Linux (x64)** | always | `CeleauCloud-linux-x64` |
+| **macOS (universal)** | always | `CeleauCloud-macos` |
+| **iOS (unsigned)** | always | `CeleauCloud-ios-unsigned` |
 | **GitHub release** | tags, when Android, Linux, Windows and macOS succeeded | the release |
 
 Each build job generates its platform folder with the bootstrap script and uploads its artifact to the run page. A newer run on the same ref cancels the previous one.
 
-**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`, `id-token: write` and `attestations: write`. The Windows job installs Inno Setup from Chocolatey when the runner lacks it.
+**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`, `id-token: write` and `attestations: write`. The Windows job installs Inno Setup from Chocolatey when the runner lacks it; when it lacks `unzip`, which the Flutter setup action calls, `scripts/ci/unzip` stands in for it.
 
 ## Releasing
 
@@ -102,10 +106,10 @@ Each build job generates its platform folder with the bootstrap script and uploa
 3. Tag and push:
 
 ```bash
-git tag v3.0.0 && git push origin v3.0.0
+git tag vX.Y.Z && git push origin vX.Y.Z
 ```
 
-The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](guide/03-install-the-app.md#32-verify-your-download) for all published files and publishes the release. Tags containing a `-` (and, in the workflow, `v3.0.0`) are published as **pre-releases**, which the in-app update check does not offer; `v3.0.0` was then switched to a full release by hand. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
+The release job gathers every artifact, writes `SHA256SUMS.txt`, creates [build provenance attestations](guide/03-install-the-app.md#32-verify-your-download) for all published files and publishes the release. Tags containing a `-` are published as **pre-releases**, which the in-app update check does not offer. The iOS build never blocks a release. Attestations need a public repository (or a GitHub plan that offers them for private ones).
 
 ## Signing secrets
 

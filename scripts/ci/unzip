@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+# Stand-in for `unzip` on Windows CI runners that have none (used by the build
+# workflow only). Understands what subosito/flutter-action calls:
+#   unzip -q -o <archive> -d <directory>
+# and extracts with the tar that ships with Windows, which reads zip files.
+set -euo pipefail
+archive='' dest=.
+while [ $# -gt 0 ]; do
+  case $1 in
+    -d) dest=$2; shift ;;
+    -q | -o | -qo | -oq) ;;
+    -*) echo "unzip stand-in: unsupported option $1" >&2; exit 2 ;;
+    *) archive=$1 ;;
+  esac
+  shift
+done
+[ -n "$archive" ] || { echo "unzip stand-in: no archive given" >&2; exit 2; }
+mkdir -p "$dest"
+exec "$(cygpath -u "${SYSTEMROOT:-C:\\Windows}")/System32/tar.exe" \
+  -xf "$(cygpath -w "$archive")" -C "$(cygpath -w "$dest")"

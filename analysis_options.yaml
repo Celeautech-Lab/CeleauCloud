@@ -4,13 +4,17 @@ analyzer:
   language:
     strict-casts: true
     strict-raw-types: true
+  # No Dart code lives in the platform folders. `flutter pub get` adds one of
+  # these lines back when it is missing, for every platform folder present.
   exclude:
     - build/**
+    - android/**
+    - ios/**
+    - linux/**
+    - macos/**
+    - windows/**
     - "**/*.g.dart"
     - "**/GeneratedPluginRegistrant.dart"
-    - linux/flutter/**
-    - windows/flutter/**
-    - macos/Flutter/**
 
 linter:
   rules:

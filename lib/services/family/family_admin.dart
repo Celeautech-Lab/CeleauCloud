@@ -62,7 +62,7 @@ class FamilyAdmin {
     final scope = me.scope.trim();
     if (!me.isAdmin || (scope != '/' && scope != '.' && scope.isNotEmpty)) {
       throw const CloudException(
-        'Family accounts need an administrator whose scope is the root of '
+        'Family & quotas needs an administrator whose scope is the root of '
         'FileBrowser.',
       );
     }

@@ -125,7 +125,7 @@ void main() {
     for (final label in ['Appearance', 'Change password', 'Sign out']) {
       expect(find.text(label), findsOneWidget, reason: label);
     }
-    for (final label in ['Family accounts', 'NAS Server', 'Logging']) {
+    for (final label in ['Family & quotas', 'NAS Server', 'Logging']) {
       expect(find.text(label), findsNothing, reason: label);
     }
   });

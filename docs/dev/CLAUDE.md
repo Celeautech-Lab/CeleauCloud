@@ -99,5 +99,7 @@ flutter test
 bash scripts/bootstrap.sh <platforms>   # platform folders are not committed
 ```
 
-`flutter pub get` / `analyze` rewrite `analysis_options.yaml` and create
-`linux/flutter/generated_*`: never commit those. `pubspec.lock` is not tracked.
+Platform folders: everything generated is ignored by `.gitignore`; a new
+hand-written file there needs its own `!` line. Keep the platform folders in the
+exclusions of `analysis_options.yaml`, or `flutter pub get` rewrites it.
+`pubspec.lock` is not tracked.

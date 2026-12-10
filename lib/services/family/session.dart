@@ -133,7 +133,7 @@ class CloudSession {
     if (!hasHome && role == CloudRole.standard && !await _reachable(backend, '/')) {
       throw const CloudException(
         'This account has no folder on the server yet. Ask your administrator '
-        'to set it up in "Family accounts".',
+        'to set it up in "Family & quotas".',
       );
     }
     final shared = hasHome && await _reachable(backend, FamilyLayout.shared);
