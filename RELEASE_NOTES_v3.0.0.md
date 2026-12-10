@@ -52,6 +52,10 @@ None of the binaries are signed by Apple or Microsoft: your system may warn you.
 
 Every file comes with a SHA-256 sum and a GitHub build provenance attestation: see [Verify your download](https://github.com/Celeautech-Lab/CeleauCloud#verify-your-download).
 
+## Server setup
+
+The app needs its server side first: [NAS guide](https://github.com/Celeautech-Lab/CeleauCloud/blob/main/docs/NAS.md), then [Raspberry Pi guide](https://github.com/Celeautech-Lab/CeleauCloud/blob/main/docs/RASPBERRY-PI.md).
+
 ## Limitations
 
 - Tested on the real NAS and Pi in December 2026: USB import and backup (with restore), automatic shutdown, the Pi scripts, Express and Force sync, the Alerts and the file versions. Not tried yet: per-account SSH settings after App Lock changes, and a few edge cases.
