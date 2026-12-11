@@ -93,7 +93,7 @@ The released APK is signed with the project's own key, so a new version installs
 
 ### Android TV
 
-The same `CeleauCloud-android.apk` runs on Android TV (Android 7.0 or newer), to browse the Cloud and play films with the remote. **It has not been tested on a real TV yet.**
+The same `CeleauCloud-android.apk` runs on Android TV (Android 7.0 or newer), to browse the Cloud and play films with the remote. It has been tested on one Android TV box (Xiaomi); other TVs may behave differently.
 
 1. **Install Tailscale on the TV** from the Play Store of the TV, and sign in to your tailnet.
 2. **Sideload the APK.** A TV usually has no browser, so bring the file to it:

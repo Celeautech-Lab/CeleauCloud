@@ -179,7 +179,7 @@ FileBrowser, the file server the app talks to, is **archived** and receives no m
 
 ## What has been tested
 
-> **Tested on real hardware: Windows and Android. The macOS, Linux and iOS builds are produced and checked by the automated CI pipeline (build and automated test suite), but have not been tested on a real device yet. Android TV has not been tested on a real TV yet.**
+> **Tested on real hardware: Windows and Android. The macOS, Linux and iOS builds are produced and checked by the automated CI pipeline (build and automated test suite), but have not been tested on a real device yet. Android TV has been tested on one Android TV box (Xiaomi).**
 
 Earlier versions (v1, v2) were developed privately and are not published.
 
@@ -232,11 +232,11 @@ CeleauCloud's own code is under the PolyForm Noncommercial License; the librarie
 | Inno Setup (build tool) | Inno Setup License | Builds the Windows installer. |
 | `clock`, `fake_async`, `quiver`, `material_color_utilities` | Apache-2.0 | |
 | `dbus` (used by `file_picker` on Linux) | MPL-2.0 | File-level copyleft: only changes to its own files would have to be published. Used unmodified. |
-| libmpv + FFmpeg downloaded by `media_kit` (Android, macOS, Windows) | LGPL | The "default" builds (`--disable-gpl`, `-Dgpl=false`), dynamically linked. The GPL "encoders" variants are not used. |
+| libmpv + FFmpeg bundled by `media_kit` (Android, Windows, macOS, iOS) | FFmpeg: LGPL-3.0-or-later; libmpv: LGPL-2.1-or-later | The "default" builds (`--disable-gpl --enable-version3`, `-Dgpl=false`), dynamically linked: you can replace them with your own build. The GPL "encoders" variants are not used. Exact sources: [Android](https://github.com/media-kit/libmpv-android-video-build/tree/v1.1.11), [Windows](https://github.com/media-kit/libmpv-win32-video-cmake/releases/tag/20241021), [macOS and iOS](https://github.com/media-kit/libmpv-darwin-build/tree/v0.7.3). |
 | libmpv on Linux | Set by the distribution (usually GPL-2.0+ in Debian/Ubuntu) | Not bundled: the user installs it (`libmpv2`) and the app loads it at runtime. The Linux release archive contains no GPL code. |
 | FileBrowser (server) | Apache-2.0 | Not bundled: runs on your NAS; the app only calls its HTTP API. |
 
-No package in `pubspec.yaml` (direct or transitive) and no library bundled in the release builds is under a strong copyleft license (GPL / AGPL). The full notices of every package are bundled in the app: **Settings › About › Third-party licenses**.
+No package in `pubspec.yaml` (direct or transitive) and no library bundled in the release builds is under a strong copyleft license (GPL / AGPL). The license of every package is bundled in the app: **Settings › About › Third-party licenses**. That page also holds the notice of the native media libraries and the full texts of the GNU LGPL 2.1, LGPL 3.0 and GPL 3.0 (the same files are in [`assets/licenses/`](assets/licenses/)).
 
 ---
 

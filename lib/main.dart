@@ -6,12 +6,14 @@ import 'package:media_kit/media_kit.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'app.dart';
+import 'core/utils/native_licenses.dart';
 import 'data/storage/log_file_store.dart';
 import 'providers/core_providers.dart';
 import 'services/device/device_kind.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+  registerNativeLicenses();
 
   // libmpv (video/audio preview). On Linux it comes from the system package
   // libmpv; if it is missing the rest of the app keeps working.

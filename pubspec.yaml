@@ -5,7 +5,7 @@ description: >-
 # License: PolyForm Noncommercial License 1.0.0 (see LICENSE).
 # Commercial use requires a written agreement: celeautech.contact@gmail.com
 publish_to: none
-version: 3.1.0+4
+version: 3.1.1+5
 repository: https://github.com/Celeautech-Lab/CeleauCloud
 
 environment:
@@ -63,6 +63,9 @@ flutter:
   #   assets/images/logo_square.png -> lock screen, onboarding, compact rail
   assets:
     - assets/images/
+    # Notice and license texts of the native media libraries (libmpv, FFmpeg),
+    # shown on the "Third-party licenses" page.
+    - assets/licenses/
 
 # `dart run flutter_launcher_icons` generates the native launcher icons from
 # assets/icon/ (scripts/bootstrap.sh and the CI workflow run it for you).

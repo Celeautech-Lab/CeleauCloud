@@ -3,6 +3,19 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.1.1 — 2026-12
+
+### Fixed
+
+- **Licenses of the media libraries.** The Android, Windows, macOS and iOS
+  builds bundle libmpv (LGPL-2.1-or-later) and FFmpeg (LGPL-3.0-or-later)
+  through `media_kit`. *Settings › About › Third-party licenses* now shows
+  their notice, links to their exact source code, and the full texts of the
+  GNU LGPL 2.1, LGPL 3.0 and GPL 3.0 (`assets/licenses/`). The README table
+  lists iOS too and gives the exact license of each library.
+- The documentation said Android TV had not been tested on a real TV: it has
+  been tested on an Android TV box.
+
 ## 3.1.0 — 2026-12
 
 ### Added

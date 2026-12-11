@@ -2,7 +2,7 @@
 /// path is configured in the app and stored on the device.
 abstract final class AppInfo {
   static const name = 'CeleauCloud';
-  static const version = '3.1.0';
+  static const version = '3.1.1';
   static const license = 'PolyForm Noncommercial License 1.0.0';
   static const licenseUrl =
       'https://polyformproject.org/licenses/noncommercial/1.0.0';
