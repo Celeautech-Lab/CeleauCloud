@@ -58,7 +58,7 @@ It is the control panel of **one household's home server**, small and deliberate
   <tr>
     <td valign="top">
       <h3>Films on the TV</h3>
-      <p>On Android TV, browse and play with the remote: subtitles, audio tracks, resume. <b>Not tested on a real TV yet.</b></p>
+      <p>On Android TV, browse and play with the remote: subtitles, audio tracks, resume.</p>
       <img src="docs/screenshots/tv-player.png" alt="The player on a TV">
     </td>
     <td valign="top">
