@@ -115,7 +115,7 @@ The detailed security model, what it does **not** protect against and how to rep
 * A file replaced by another program than the app has no version history.
 * iOS: phone backup runs only while the app is open; updates are installed by hand.
 * The parity indicator is updated when an administrator uses the app.
-* The [release notes](../../RELEASE_NOTES_v3.0.0.md) say what has been tried on the real NAS and Pi.
+* The [release notes](../../RELEASE_NOTES_v3.1.0.md) say what has been tried on the real NAS and Pi.
 
 ## 0.9 Check-list
 

@@ -3,6 +3,36 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.1.0 — 2026-12
+
+### Added
+
+- **Android TV**: leanback launcher and banner, TV detection, remote control
+  navigation with a visible focus outline, hold OK for the menu of a file,
+  keyboard opened on OK only in text fields. Not tested on a real TV yet.
+- **Player**: subtitles (tracks of the file and the `.srt` of the same name next
+  to the video), audio track menu, resume where each video was left, remote and
+  media keys, larger streaming buffer, full screen with auto-hiding controls on
+  a TV.
+
+### Changed
+
+- The night script and its files have English names: `synchro_nuit.sh` is now
+  `night_sync.sh`, `/etc/celeau/synchro.conf` is `/etc/celeau/night_sync.conf`
+  and the default journal is `night_sync.log`. A 3.0 installation needs no
+  change: the old configuration, journal and wording are still accepted.
+- The last French strings of the app, scripts and sources are in English.
+- The page of accounts is called *Family & quotas* everywhere.
+- CI builds the five platforms on every run, checks that the APK runs on a TV,
+  and uses current versions of the actions.
+
+### Fixed
+
+- The icon of the play button was invisible.
+- Keyboard focus could stop inside a menu entry, where Enter did nothing.
+- Generated files of the platform folders are ignored by Git, and
+  `flutter pub get` no longer rewrites `analysis_options.yaml`.
+
 ## 3.0.0 — 2026-12
 
 ### Added

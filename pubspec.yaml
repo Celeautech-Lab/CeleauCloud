@@ -5,7 +5,7 @@ description: >-
 # License: PolyForm Noncommercial License 1.0.0 (see LICENSE).
 # Commercial use requires a written agreement: celeautech.contact@gmail.com
 publish_to: none
-version: 3.0.0+3
+version: 3.1.0+4
 repository: https://github.com/Celeautech-Lab/CeleauCloud
 
 environment:

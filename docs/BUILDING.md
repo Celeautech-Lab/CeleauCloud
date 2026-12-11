@@ -181,7 +181,7 @@ server/pi/                    # wake service, night sync script and their exampl
 installer/celeaucloud.iss     # Windows installer (Inno Setup)
 scripts/bootstrap.sh|.ps1     # flutter create + launcher icons (+ iOS Info.plist via ios_setup.dart)
 .github/workflows/build.yml   # CI: analyze, test, build 5 platforms, release
-CHANGELOG.md, RELEASE_NOTES_v3.0.0.md   # release notes
+CHANGELOG.md, RELEASE_NOTES_v*.md       # release notes
 SECURITY.md                   # security model, how to report a problem
 docs/guide/                   # the step by step tutorial
 docs/BUILDING.md              # this page
