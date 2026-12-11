@@ -16,6 +16,8 @@ bool _hasShell() {
   }
 }
 
+// The 'serveur injoignable' line below is the French wording written by the
+// CeleauCloud 3.0 script; it is kept on purpose to test old journals.
 const _log = '''
 === 2030-01-01 03:00:00 start ===
 Some SnapRAID output that is not for the app

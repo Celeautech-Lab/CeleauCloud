@@ -140,6 +140,8 @@ void main() {
       expect(conditions.single.severity, AlertSeverity.critical);
     });
 
+    // 'serveur injoignable' is the French wording of the 3.0 script, kept on
+    // purpose: journals written by 3.0 must still be understood.
     test('the journal gives dated events, found even after nights with the app closed', () {
       final runs = parseSyncLog('''
 === 2030-01-08 03:00:01 start ===
