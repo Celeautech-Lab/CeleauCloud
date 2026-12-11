@@ -3,8 +3,10 @@ import 'package:material_ui/material_ui.dart';
 
 import 'core/constants.dart';
 import 'core/theme/app_theme.dart';
+import 'core/widgets/tv.dart';
 import 'data/models/app_settings.dart';
 import 'features/root_gate.dart';
+import 'providers/core_providers.dart';
 import 'providers/settings_provider.dart';
 
 class CeleauCloudApp extends ConsumerWidget {
@@ -23,6 +25,10 @@ class CeleauCloudApp extends ConsumerWidget {
         AppThemeMode.light => ThemeMode.light,
         AppThemeMode.dark => ThemeMode.dark,
       },
+      // A remote control needs a visible focus and its own key handling.
+      builder: ref.watch(isTvProvider)
+          ? (context, child) => TvShell(child: child!)
+          : null,
       home: const RootGate(),
     );
   }

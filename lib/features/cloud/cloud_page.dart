@@ -14,6 +14,7 @@ import '../../core/utils/format.dart';
 import '../../core/utils/platform_info.dart';
 import '../../core/widgets/brand.dart';
 import '../../core/widgets/common.dart';
+import '../../core/widgets/tv.dart';
 import '../../core/widgets/dialogs.dart';
 import '../../core/widgets/shell_menu.dart';
 import '../../data/models/log_entry.dart';
@@ -96,7 +97,8 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
   bool _loading = false;
   int _request = 0;
   final _selected = ItemSelection();
-  final _listFocus = FocusNode(debugLabel: 'cloud list');
+  /// Holds the keyboard shortcuts; the arrows go to the items, not to it.
+  final _listFocus = FocusNode(debugLabel: 'cloud list', skipTraversal: true);
 
   /// Files from the system are being dragged over the window.
   bool _dropping = false;
@@ -413,7 +415,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
     if (_searchMode)
       _ItemAction('Show in folder', Icons.drive_folder_upload_outlined, () => _browseTo(fbPath.dirname(item.path))),
     _ItemAction(item.isDir ? 'Download as ZIP' : 'Download', Icons.download, () => _download([item])),
-    if (PlatformInfo.isMobile) _ItemAction('Send file', Icons.send_outlined, () => _share([item])),
+    if (PlatformInfo.isMobile && !TvMode.of(context)) _ItemAction('Send file', Icons.send_outlined, () => _share([item])),
     if (_session?.canShare ?? false)
       _ItemAction('Share by link', Icons.share_outlined, () => _shareByLink(item.path, item.isDir)),
     _ItemAction('Rename', Icons.drive_file_rename_outline, () => _rename(item)),
@@ -432,7 +434,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
     final items = _selected.toList;
     return [
       _ItemAction('Download', Icons.download, () => _download(items)),
-      if (PlatformInfo.isMobile) _ItemAction('Send file', Icons.send_outlined, () => _share(items)),
+      if (PlatformInfo.isMobile && !TvMode.of(context)) _ItemAction('Send file', Icons.send_outlined, () => _share(items)),
       _ItemAction('Copy to…', Icons.copy_all, () => _copyOrMove(items, move: false)),
       _ItemAction('Move to…', Icons.drive_file_move_outline, () => _copyOrMove(items, move: true)),
       _ItemAction('Delete', Icons.delete_outline, () => _delete(items)),
@@ -443,12 +445,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
     for (final a in actions)
       PopupMenuItem(
         value: a,
-        child: ListTile(
-          dense: true,
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(a.icon),
-          title: Text(a.label),
-        ),
+        child: MenuRow(icon: a.icon, label: a.label),
       ),
   ];
 
@@ -1092,7 +1089,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
           button('Select all', Icons.select_all, _selectAll),
           button('Download', Icons.download, () => _download(items)),
           if (!narrow) ...[
-            if (PlatformInfo.isMobile) button('Send file', Icons.send_outlined, () => _share(items)),
+            if (PlatformInfo.isMobile && !TvMode.of(context)) button('Send file', Icons.send_outlined, () => _share(items)),
             button('Copy to…', Icons.copy_all, () => _copyOrMove(items, move: false)),
             button('Move to…', Icons.drive_file_move_outline, () => _copyOrMove(items, move: true)),
           ],
@@ -1408,14 +1405,12 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
       ),
       items: [
         for (final v in CloudSort.values)
-          CheckedPopupMenuItem(
+          checkedMenuItem(
             value: v,
             checked: v.name == sort,
-            child: Text(
-              v.name == sort
+            label: v.name == sort
                   ? '${v.label} (${ascending ? 'ascending' : 'descending'})'
                   : v.label,
-            ),
           ),
       ],
     );
@@ -1773,6 +1768,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
                       onLongPress: () => _toggle(item),
                       onSecondaryTap: (pos) => _showContextMenu(item, pos),
                       menu: _menu(item),
+                      autofocus: i == 0,
                     ),
                   ),
                 );
@@ -1804,6 +1800,7 @@ class _CloudPageState extends ConsumerState<CloudPage> with SingleTickerProvider
                 subtitleOverride: _searchMode ? fbPath.dirname(item.path) : null,
                 protection: protectionOf(item, lastSync),
                 menu: _menu(item),
+                autofocus: i == 0,
               ),
             ),
           );

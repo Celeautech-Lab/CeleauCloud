@@ -13,7 +13,7 @@
 
 <p align="center">
   <a href="LICENSE"><img alt="License: PolyForm Noncommercial 1.0.0" src="https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-black"></a>
-  <img alt="Platforms: Android, Windows, Linux, macOS, iOS" src="https://img.shields.io/badge/platforms-Android%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20iOS-black">
+  <img alt="Platforms: Android, Android TV, Windows, Linux, macOS, iOS" src="https://img.shields.io/badge/platforms-Android%20%7C%20Android%20TV%20%7C%20Windows%20%7C%20Linux%20%7C%20macOS%20%7C%20iOS-black">
   <a href="https://github.com/Celeautech-Lab/CeleauCloud/releases"><img alt="Latest release" src="https://img.shields.io/github/v/release/Celeautech-Lab/CeleauCloud?include_prereleases&label=release&color=black"></a>
 </p>
 
@@ -57,6 +57,17 @@ It is the control panel of **one household's home server**, small and deliberate
   </tr>
   <tr>
     <td valign="top">
+      <h3>Films on the TV</h3>
+      <p>On Android TV, browse and play with the remote: subtitles, audio tracks, resume. <b>Not tested on a real TV yet.</b></p>
+      <img src="docs/screenshots/tv-player.png" alt="The player on a TV">
+    </td>
+    <td valign="top">
+      <h3>A player that remembers</h3>
+      <p>On every device, films stream from the NAS without being downloaded, with the <code>.srt</code> file next to them, and resume where you left them.</p>
+    </td>
+  </tr>
+  <tr>
+    <td valign="top">
       <h3>Share by link</h3>
       <p>A link to a file or folder, with an expiry date and an optional password, for people who have access to your Tailscale network.</p>
       <img src="docs/screenshots/share.png" alt="Sharing a folder by link">
@@ -87,7 +98,7 @@ It is the control panel of **one household's home server**, small and deliberate
     </td>
     <td valign="top">
       <h3>Five platforms, light and dark</h3>
-      <p>Android, Windows, Linux, macOS and iOS, in a strict monochrome design (<a href="#what-has-been-tested">what has been tested</a>).</p>
+      <p>Android (phones, tablets and TV), Windows, Linux, macOS and iOS, in a strict monochrome design (<a href="#what-has-been-tested">what has been tested</a>).</p>
       <img src="docs/screenshots/cloud-desktop-dark.png" alt="The Cloud in the dark theme">
     </td>
   </tr>
@@ -168,7 +179,7 @@ FileBrowser, the file server the app talks to, is **archived** and receives no m
 
 ## What has been tested
 
-> **Tested on real hardware: Windows and Android. The macOS, Linux and iOS builds are produced and checked by the automated CI pipeline (build and automated test suite), but have not been tested on a real device yet.**
+> **Tested on real hardware: Windows and Android. The macOS, Linux and iOS builds are produced and checked by the automated CI pipeline (build and automated test suite), but have not been tested on a real device yet. Android TV has not been tested on a real TV yet.**
 
 Earlier versions (v1, v2) were developed privately and are not published.
 

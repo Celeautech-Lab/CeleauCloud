@@ -89,7 +89,7 @@ Every run builds the five platforms (the repository is public, so the minutes ar
 | --- | --- | --- |
 | **Analyze & test** (`flutter analyze`, `flutter test`, server script tests, ShellCheck) | always | |
 | **Windows (x64)** | always | `CeleauCloud-windows-x64`: ZIP and installer |
-| **Android (APK)** | always | `CeleauCloud-android` |
+| **Android (APK)** (also checks that the APK runs on Android TV) | always | `CeleauCloud-android` |
 | **Linux (x64)** | always | `CeleauCloud-linux-x64` |
 | **macOS (universal)** | always | `CeleauCloud-macos` |
 | **iOS (unsigned)** | always | `CeleauCloud-ios-unsigned` |

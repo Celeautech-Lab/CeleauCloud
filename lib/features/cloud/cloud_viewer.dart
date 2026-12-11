@@ -9,9 +9,13 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/common.dart';
 import '../../core/widgets/media_player.dart';
+import '../../core/widgets/tv.dart';
 import '../../data/models/remote_entry.dart';
 import '../../providers/cloud_providers.dart';
+import '../../providers/session_provider.dart';
 import '../../services/cloud/cloud_backend.dart';
+import '../../services/media/resume_store.dart';
+import '../../services/media/subtitles.dart';
 import '../../services/ssh/ssh_errors.dart';
 
 bool canPreviewItem(FbItem item) => !item.isDir && item.mediaKind != MediaKind.other;
@@ -288,21 +292,50 @@ class _CloudPlayerPage extends ConsumerWidget {
   final FbItem item;
   final void Function(FbItem item)? onDownload;
 
+  /// The `.srt` of the same name in the same folder, read through the server.
+  static Future<ExternalSubtitle?> _subtitle(CloudBackend backend, FbItem video) async {
+    final folder = await backend.list(fbPath.dirname(video.path));
+    final file = findSubtitle(video.name, folder.items);
+    if (file == null) return null;
+    final bytes = await backend.readBytes(file.path, maxBytes: maxSubtitleBytes);
+    return (name: file.name, data: decodeSubtitle(bytes));
+  }
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final proxy = ref.read(fileBrowserMediaProxyProvider);
+    final backend = ref.read(cloudBackendProvider);
+    final session = ref.read(sessionProvider).session;
+    final video = item.mediaKind == MediaKind.video;
+    // On a TV a film fills the screen, with its own title bar.
+    final immersive = video && TvMode.of(context) && proxy != null;
     return Scaffold(
-      appBar: AppBar(
-        title: Text(item.name, overflow: TextOverflow.ellipsis),
-        actions: _downloadAction(item, onDownload),
-      ),
+      appBar: immersive
+          ? null
+          : AppBar(
+              title: Text(item.name, overflow: TextOverflow.ellipsis),
+              actions: _downloadAction(item, onDownload),
+            ),
       body: proxy == null
           ? const EmptyState(icon: Icons.cloud_off_outlined, title: 'No FileBrowser server configured')
           : MediaPlayerView(
               title: item.name,
-              isVideo: item.mediaKind == MediaKind.video,
+              isVideo: video,
               openUrl: () => proxy.urlFor(item),
               onDispose: proxy.release,
+              loadSubtitle: video && backend != null
+                  ? () => _subtitle(backend, item)
+                  : null,
+              resumeKey: session == null
+                  ? null
+                  : ResumeStore.key(
+                      server: session.server,
+                      username: session.username,
+                      path: item.path,
+                    ),
+              fileSize: item.size,
+              immersive: immersive,
+              actions: immersive ? _downloadAction(item, onDownload) : const [],
             ),
     );
   }
@@ -372,6 +405,7 @@ class _CloudTextPageState extends ConsumerState<_CloudTextPage> {
             );
           }
           if (!snap.hasData) return const Center(child: CircularProgressIndicator());
+          if (TvMode.of(context)) return _TvText(text: snap.data!);
           return Scrollbar(
             child: SingleChildScrollView(
               padding: const EdgeInsets.all(16),
@@ -385,4 +419,57 @@ class _CloudTextPageState extends ConsumerState<_CloudTextPage> {
       ),
     );
   }
+}
+
+/// A text on a TV: up and down scroll it.
+class _TvText extends StatefulWidget {
+  const _TvText({required this.text});
+
+  final String text;
+
+  @override
+  State<_TvText> createState() => _TvTextState();
+}
+
+class _TvTextState extends State<_TvText> {
+  final _scroll = ScrollController();
+  final _focus = FocusNode();
+
+  @override
+  void dispose() {
+    _scroll.dispose();
+    _focus.dispose();
+    super.dispose();
+  }
+
+  KeyEventResult _onKey(FocusNode node, KeyEvent event) {
+    final down = event.logicalKey == LogicalKeyboardKey.arrowDown;
+    final up = event.logicalKey == LogicalKeyboardKey.arrowUp;
+    if (event is KeyUpEvent || (!down && !up) || !_scroll.hasClients) {
+      return KeyEventResult.ignored;
+    }
+    // At the top, up goes to the buttons of the page.
+    if (up && _scroll.offset <= 0) return KeyEventResult.ignored;
+    _scroll.jumpTo(
+      (_scroll.offset + (down ? 160 : -160))
+          .clamp(0, _scroll.position.maxScrollExtent)
+          .toDouble(),
+    );
+    return KeyEventResult.handled;
+  }
+
+  @override
+  Widget build(BuildContext context) => Focus(
+    focusNode: _focus,
+    autofocus: true,
+    onKeyEvent: _onKey,
+    child: SingleChildScrollView(
+      controller: _scroll,
+      padding: const EdgeInsets.all(24),
+      child: SizedBox(
+        width: double.infinity,
+        child: Text(widget.text, style: AppTheme.mono(context, size: 14)),
+      ),
+    ),
+  );
 }

@@ -96,6 +96,27 @@ jobs:
             --ks-pass env:KEYSTORE_PASSWORD --ks-key-alias "$KEY_ALIAS" \
             CeleauCloud-android.apk
           rm -f "$RUNNER_TEMP/release.jks" CeleauCloud-android.apk.idsig
+      # The same APK serves phones and Android TV: TVs are 32-bit or 64-bit ARM,
+      # and their home screen needs the leanback entry and its banner.
+      - name: Check that the APK runs on a TV
+        run: |
+          for abi in armeabi-v7a arm64-v8a; do
+            for lib in libflutter.so libapp.so libmpv.so; do
+              unzip -l CeleauCloud-android.apk "lib/$abi/$lib" >/dev/null ||
+                { echo "::error::lib/$abi/$lib is missing from the APK"; exit 1; }
+            done
+          done
+          TOOLS=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -n 1)
+          "$TOOLS/aapt2" dump badging CeleauCloud-android.apk > "$RUNNER_TEMP/badging.txt"
+          grep -q "^leanback-launchable-activity: " "$RUNNER_TEMP/badging.txt" ||
+            { echo "::error::The APK has no Android TV launcher"; exit 1; }
+          "$TOOLS/aapt2" dump xmltree --file AndroidManifest.xml CeleauCloud-android.apk > "$RUNNER_TEMP/manifest.txt"
+          grep -q "android:banner(" "$RUNNER_TEMP/manifest.txt" ||
+            { echo "::error::The APK has no Android TV banner"; exit 1; }
+          if grep -E "^ *uses-feature: name='android\.(hardware\.touchscreen|software\.leanback)'" "$RUNNER_TEMP/badging.txt"; then
+            echo "::error::The APK requires a touch screen or a TV"; exit 1
+          fi
+          echo "::notice::APK checked for Android TV: armeabi-v7a, arm64-v8a, TV launcher and banner."
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CeleauCloud-android

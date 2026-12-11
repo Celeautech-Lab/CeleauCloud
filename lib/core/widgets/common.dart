@@ -351,3 +351,42 @@ class ResponsiveWrap extends StatelessWidget {
     );
   }
 }
+
+/// An entry of a menu with a check mark. Flutter's `CheckedPopupMenuItem` puts
+/// a second focus stop inside the entry, where OK does nothing: a TV remote or
+/// a keyboard could land on it.
+PopupMenuItem<T> checkedMenuItem<T>({
+  required T value,
+  required bool checked,
+  required String label,
+}) => PopupMenuItem<T>(
+  value: value,
+  child: Semantics(
+    checked: checked,
+    child: Row(
+      children: [
+        SizedBox(width: 24, child: checked ? const Icon(Icons.check) : null),
+        const SizedBox(width: 12),
+        Flexible(child: Text(label)),
+      ],
+    ),
+  ),
+);
+
+/// The content of a menu entry with an icon. Not a `ListTile`: that would be a
+/// second focus stop inside the entry, where OK does nothing.
+class MenuRow extends StatelessWidget {
+  const MenuRow({super.key, required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    children: [
+      Icon(icon, size: 22),
+      const SizedBox(width: 12),
+      Flexible(child: Text(label)),
+    ],
+  );
+}

@@ -12,6 +12,9 @@ import 'dart:ui' as ui;
 
 import 'package:celeau_cloud/core/constants.dart';
 import 'package:celeau_cloud/core/theme/app_theme.dart';
+import 'package:celeau_cloud/core/widgets/media_player.dart';
+import 'package:celeau_cloud/core/widgets/playback.dart';
+import 'package:celeau_cloud/core/widgets/tv.dart';
 import 'package:celeau_cloud/data/models/app_settings.dart';
 import 'package:celeau_cloud/features/root_gate.dart';
 import 'package:celeau_cloud/features/shell/home_shell.dart';
@@ -19,6 +22,7 @@ import 'package:celeau_cloud/features/shell/nav_menu.dart';
 import 'package:celeau_cloud/providers/alerts_provider.dart';
 import 'package:celeau_cloud/providers/cloud_providers.dart';
 import 'package:celeau_cloud/providers/core_providers.dart';
+import 'package:celeau_cloud/providers/log_provider.dart';
 import 'package:celeau_cloud/providers/settings_provider.dart';
 import 'package:celeau_cloud/providers/ssh_providers.dart';
 import 'package:celeau_cloud/providers/ssh_vault_provider.dart';
@@ -38,6 +42,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import '../../test/fakes/fake_filebrowser.dart';
+import '../../test/fakes/fake_playback.dart';
 import 'demo.dart';
 
 const _output = 'docs/screenshots';
@@ -413,6 +418,112 @@ void main() {
       ).writeAsBytes(data!.buffer.asUint8List());
       source.dispose();
       light.dispose();
+    });
+  });
+
+  // The player of an Android TV, the remote on the play button. A drawn picture
+  // stands for the film: tests have no video engine.
+  testWidgets('Android TV player', (tester) async {
+    debugDisableShadows = false;
+    tester.view.devicePixelRatio = 1.5;
+    tester.view.physicalSize = const Size(1440, 810);
+    addTearDown(tester.view.reset);
+    late final Map<String, Uint8List> pictures;
+    await tester.runAsync(() async {
+      await _loadFonts();
+      pictures = await drawPictures();
+    });
+    SharedPreferences.setMockInitialValues({});
+    final prefs = await SharedPreferences.getInstance();
+    final playback = FakePlayback(
+      length: const Duration(hours: 1, minutes: 42),
+      audio: const [
+        TrackChoice('1', 'Track 1 · eng'),
+        TrackChoice('2', 'Track 2 · fre'),
+      ],
+      subtitles: const [TrackChoice('3', 'Track 1 · eng')],
+      picture: SizedBox.expand(
+        child: Image.memory(pictures['Mountains.jpg']!, fit: BoxFit.cover),
+      ),
+    );
+
+    await tester.pumpWidget(
+      RepaintBoundary(
+        key: _boundary,
+        child: ProviderScope(
+          overrides: [
+            sharedPreferencesProvider.overrideWithValue(prefs),
+            activitySinkProvider.overrideWithValue((level, category, message) {}),
+            playbackFactoryProvider.overrideWithValue(
+              ({required video, onProblem}) => playback,
+            ),
+          ],
+          child: MaterialApp(
+            debugShowCheckedModeBanner: false,
+            theme: _named(AppTheme.dark()),
+            builder: (context, child) => TvShell(child: child!),
+            home: Scaffold(
+              body: MediaPlayerView(
+                title: 'Holiday in the mountains.mkv',
+                isVideo: true,
+                openUrl: () async => Uri.parse('http://127.0.0.1:1/film'),
+                immersive: true,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+    await _settle(tester);
+    playback.playedTo(const Duration(minutes: 38, seconds: 12));
+    // Down shows the controls and goes to the play button.
+    await tester.sendKeyEvent(LogicalKeyboardKey.arrowDown);
+    await _capture(tester, 'tv-player', 1);
+    await tester.pumpWidget(const SizedBox());
+    debugDisableShadows = true;
+  });
+
+  // The banner of the Android TV home screen (320 x 180, monochrome): the
+  // CeleauTech logo and the name of the app, as the TV shows no other label.
+  testWidgets('Android TV banner', (tester) async {
+    await tester.runAsync(() async {
+      await _loadFonts();
+      final bytes = await File('assets/images/logo_wide.png').readAsBytes();
+      final codec = await ui.instantiateImageCodec(bytes);
+      final logo = (await codec.getNextFrame()).image;
+      const size = Size(320, 180);
+      final recorder = ui.PictureRecorder();
+      final canvas = Canvas(recorder)..drawColor(AppTheme.paper, BlendMode.src);
+      final width = size.width * 0.78;
+      final height = width * logo.height / logo.width;
+      canvas.drawImageRect(
+        logo,
+        Offset.zero & Size(logo.width.toDouble(), logo.height.toDouble()),
+        Rect.fromLTWH((size.width - width) / 2, 46, width, height),
+        Paint()
+          ..filterQuality = FilterQuality.high
+          ..colorFilter = const ColorFilter.mode(AppTheme.ink, BlendMode.srcIn),
+      );
+      final name = TextPainter(
+        text: const TextSpan(
+          text: AppInfo.name,
+          style: TextStyle(
+            fontFamily: 'Roboto',
+            fontSize: 30,
+            fontWeight: FontWeight.w700,
+            color: AppTheme.ink,
+          ),
+        ),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      name.paint(canvas, Offset((size.width - name.width) / 2, 112));
+      final banner = await recorder.endRecording().toImage(320, 180);
+      final data = await banner.toByteData(format: ui.ImageByteFormat.png);
+      final out = File('android/app/src/main/res/drawable-xhdpi/tv_banner.png');
+      await out.parent.create(recursive: true);
+      await out.writeAsBytes(data!.buffer.asUint8List());
+      logo.dispose();
+      banner.dispose();
     });
   });
 }

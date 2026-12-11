@@ -8,6 +8,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'app.dart';
 import 'data/storage/log_file_store.dart';
 import 'providers/core_providers.dart';
+import 'services/device/device_kind.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -22,6 +23,7 @@ Future<void> main() async {
   }
 
   final prefs = await SharedPreferences.getInstance();
+  final isTv = await detectTv();
   final logStore = await LogFileStore.open();
 
   runApp(
@@ -33,6 +35,7 @@ Future<void> main() async {
         sharedPreferencesProvider.overrideWithValue(prefs),
         logFileStoreProvider.overrideWithValue(logStore),
         mediaPlaybackAvailableProvider.overrideWithValue(mediaAvailable),
+        isTvProvider.overrideWithValue(isTv),
       ],
       child: const CeleauCloudApp(),
     ),

@@ -117,10 +117,10 @@ class _DashboardPageState extends ConsumerState<DashboardPage>
               .change((s) => s.copyWith(autoRefreshSeconds: v)),
           itemBuilder: (_) => [
             for (final v in _refreshChoices)
-              CheckedPopupMenuItem(
+              checkedMenuItem(
                 value: v,
                 checked: v == seconds,
-                child: Text('Auto refresh: ${_refreshLabel(v)}'),
+                label: 'Auto refresh: ${_refreshLabel(v)}',
               ),
           ],
           child: Padding(

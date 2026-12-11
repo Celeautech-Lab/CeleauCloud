@@ -347,10 +347,10 @@ class _SyncLogCardState extends ConsumerState<SyncLogCard> {
                   },
                   itemBuilder: (_) => [
                     for (final v in _choices)
-                      CheckedPopupMenuItem(
+                      checkedMenuItem(
                         value: v,
                         checked: v == settings.syncLogLines,
-                        child: Text(v == 0 ? 'Whole file' : 'Last $v lines'),
+                        label: v == 0 ? 'Whole file' : 'Last $v lines',
                       ),
                   ],
                 ),

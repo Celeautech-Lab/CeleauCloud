@@ -91,6 +91,28 @@ The released APK is signed with the project's own key, so a new version installs
 
 ✅ Check: CeleauCloud opens on *Welcome to CeleauCloud*.
 
+### Android TV
+
+The same `CeleauCloud-android.apk` runs on Android TV (Android 7.0 or newer), to browse the Cloud and play films with the remote. **It has not been tested on a real TV yet.**
+
+1. **Install Tailscale on the TV** from the Play Store of the TV, and sign in to your tailnet.
+2. **Sideload the APK.** A TV usually has no browser, so bring the file to it:
+   * from a computer with ADB: on the TV, enable the developer options (usually by pressing OK seven times on the build number, under *About*), then turn on network debugging; on the computer, run `adb connect <address of the TV>`, accept the request on the TV, then `adb install CeleauCloud-android.apk`;
+   * or copy the APK to a USB stick, plug it into the TV and open the file with a file manager app, allowing that app to install unknown apps.
+
+   The names of these menus differ from one TV to another.
+3. Open **CeleauCloud** from the apps of the TV's home screen and type the server address, user name and password with the on-screen keyboard.
+
+Sign in with the account of a **family member**: it is all that films need, and an administrator account would leave the access to your server on a screen the whole house uses. The administration pages can be reached with the remote, but are not designed for a TV.
+
+Limits on a TV:
+
+* Subtitles made of pictures (PGS, VobSub) are not shown; text subtitles are.
+* Many TVs have no file picker and no application for documents: *Upload*, *Download* and opening a PDF may do nothing useful. *Send file* is not offered.
+* The in-app update may be refused by the TV: sideload the new APK the same way instead (it installs over the old one).
+
+✅ Check: you reach your files with the arrows and OK, and a film plays.
+
 ## 3.5 Linux
 
 ```bash

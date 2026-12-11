@@ -19,6 +19,7 @@ by the [README](../../README.md) and the [guide](../guide/README.md).
 | `versions.png` | The Versions dialog of a file |
 | `share.png` | Sharing a folder by link |
 | `settings.png` | Settings: cloud, server storage, appearance |
+| `tv-player.png` | Player on an Android TV, with a drawn picture as the film |
 
 ## Generate them again
 
@@ -30,7 +31,8 @@ flutter test tool/screenshots/screenshots_test.dart
 ```
 
 It also writes `docs/images/logo_wide_light.png`, the logo shown on GitHub in the
-dark theme, from `assets/images/logo_wide.png`.
+dark theme, from `assets/images/logo_wide.png`, and the banner of the Android TV
+home screen (`android/app/src/main/res/drawable-xhdpi/tv_banner.png`).
 
 * The tool is in [`tool/screenshots/`](../../tool/screenshots/): `demo.dart`
   holds the made-up server, files, pictures and command outputs,
@@ -43,5 +45,3 @@ dark theme, from `assets/images/logo_wide.png`.
 * Dates on screen are relative to the day of the run, so the images change from
   one run to the next.
 * **Look at every image before committing it.**
-* `flutter pub get` may rewrite `analysis_options.yaml` and create
-  `linux/flutter/generated_*`: do not commit those.

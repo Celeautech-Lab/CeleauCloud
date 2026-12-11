@@ -21,7 +21,7 @@ Sections [6.8](#68-snapraid-and-express-sync) (the SnapRAID page) to [6.13](#613
 
 *All files* browses folders (breadcrumbs, ↑, pull to refresh); *Photos*, *Videos* and *Documents* list matching files of the current folder and its sub-folders (*Everywhere* widens the search to the whole account); the search field filters by name, results appear as the server finds them. The icon bar above the search field holds, most used first: *Upload* (files, photos & videos from the gallery on mobile, a whole folder on desktop), *New folder*, *Share*, *Select*, *Sort* (name, date, size or type), grid (thumbnails) or list, *Refresh*, *Express Sync* and *Transfers*; each shows its name on hover or long press. ⋮ holds the trash, *My shared links*, gallery by date, start folder, hidden files, quick sort, storage usage and phone backup, plus the icons that do not fit on a narrow screen.
 
-* **Open**: photos (swipe, pinch or double-tap to zoom, ← → on desktop), videos, music and text open in the app. Everything else (PDF, office documents…) is copied to a temporary file and opened with the application of the system. Programs and scripts are never opened this way: download them.
+* **Open**: photos (swipe, pinch or double-tap to zoom, ← → on desktop), [videos](#watching-films), music and text open in the app. Everything else (PDF, office documents…) is copied to a temporary file and opened with the application of the system. Programs and scripts are never opened this way: download them.
 * **Download**: desktop asks where to save (can be turned off in Settings); phones save to *Downloads* (Android 10+) or through *Save as*, and can send the file to another app (*Send file*). A folder, or several items, arrive as one ZIP built by FileBrowser.
 * **Select**: long press on phones; Ctrl+click, Shift+click and Ctrl+A on desktop. Then download, send (phones), copy, move or delete (to the trash).
 * **Menus and keys**: ⋮ on every item, right-click on desktop; Delete, F2 (rename), Enter (open), Backspace (parent folder), Escape.
@@ -31,6 +31,29 @@ Sections [6.8](#68-snapraid-and-express-sync) (the SnapRAID page) to [6.13](#613
 <p><img src="../screenshots/cloud-desktop.png" alt="Cloud in grid view on a computer" width="700"></p>
 
 ✅ Check: a file you upload appears in the folder shown.
+
+### Watching films
+
+A video plays straight from the server: nothing has to be downloaded first. Through Tailscale from outside home, the upload speed of your home connection limits what plays without pauses.
+
+* **Controls**: *Back 10 s*, *Play* / *Pause*, *Forward 30 s*, the progress bar and the volume.
+* **Subtitles** (the button appears when there are any): the tracks inside the file, and the **`.srt` file with the same name in the same folder** (`Film.srt` next to `Film.mkv`), which is shown at once. Choose another track, or *Off*.
+* **Audio track**: shown when the file holds several, for instance two languages.
+* **Resume**: the device remembers where you stopped each video, and offers *Resume* or *Start over* the next time. This stays on the device: it does not follow you to another one. A video stopped in its first 30 seconds or in its last minutes is not remembered.
+* **Keys** (computer or TV): OK, Enter or Space plays and pauses; ← and → go 10 seconds back or forward, faster when held; ↓ goes to the buttons. The media keys of a keyboard or remote work too.
+* The screen does not go to sleep while a video plays.
+
+### With a TV remote
+
+On [Android TV](03-install-the-app.md#android-tv) everything is driven by the arrows, **OK** and **Back**. The outline shows where you are.
+
+* **OK** opens a file or folder; **hold OK** (or press *Menu*) for its menu: details, share, rename, delete…
+* In a text field, the keyboard of the TV opens when you press **OK**; the arrows then leave the field.
+* **In a film**, the picture fills the screen: OK pauses, ← → seek, ↑ or ↓ show the buttons (subtitles, audio track), and **Back** hides them, then leaves the film.
+
+<p><img src="../screenshots/tv-player.png" alt="Player on a TV, with the remote on the pause button" width="700"></p>
+
+✅ Check: after leaving a film in the middle, opening it again offers *Resume*.
 
 ## 6.3 Shared links
 
@@ -51,7 +74,7 @@ Members need the [share permission](05-family.md#55-the-right-to-share). An acco
 * **Gallery**: server-generated thumbnails, loaded as they appear and cached on the device; *Gallery by date* shows the photos and videos of a folder and its sub-folders. Videos stream directly.
 * **Quick sort**: swipe right to keep, left to move to the trash, *Undo* to go back. On desktop: arrow keys and Backspace.
 * **Trash**: every deletion in the app goes to `.trash` in your own folder (also for items deleted from *Family*). Restore never overwrites. Only deleting from the trash is permanent. Items older than 30 days are removed when the app opens. Deleting from the FileBrowser web page does not use this trash.
-* **Protected by parity**: a file whose modification date is older than the start of the last successful SnapRAID sync is marked protected, otherwise *Not protected yet (waiting for the next sync)*. Standard users need no SSH: the **administrator app** writes the date into `.celeau/member.json` of every member, after a successful *Express sync* and, when it opens, from the last `sync OK` run of the Pi's `synchro.log` (lines `=== YYYY-MM-DD HH:MM:SS start ===`). So the date moves only when an administrator opens the app. Without a date nothing is claimed protected; files of the last day show as waiting for the sync. Limits: the app judges by date, so a file copied to the server with an older date (or moved since the sync) may show as protected before the next sync has seen it.
+* **Protected by parity**: a file whose modification date is older than the start of the last successful SnapRAID sync is marked protected, otherwise *Not protected yet (waiting for the next sync)*. Standard users need no SSH: the **administrator app** writes the date into `.celeau/member.json` of every member, after a successful *Express sync* and, when it opens, from the last `sync OK` run of the Pi's `night_sync.log` (lines `=== YYYY-MM-DD HH:MM:SS start ===`). So the date moves only when an administrator opens the app. Without a date nothing is claimed protected; files of the last day show as waiting for the sync. Limits: the app judges by date, so a file copied to the server with an older date (or moved since the sync) may show as protected before the next sync has seen it.
 
 ✅ Check: a deleted file is in the trash and *Restore* brings it back.
 

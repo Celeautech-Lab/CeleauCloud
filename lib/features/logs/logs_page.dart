@@ -272,10 +272,9 @@ class _LogsPageState extends ConsumerState<LogsPage>
           itemBuilder: (context) => [
             PopupMenuItem(
               onTap: _openRecordingSettings,
-              child: const ListTile(
-                contentPadding: EdgeInsets.zero,
-                leading: Icon(Icons.tune),
-                title: Text('Recording settings'),
+              child: const MenuRow(
+                icon: Icons.tune,
+                label: 'Recording settings',
               ),
             ),
           ],

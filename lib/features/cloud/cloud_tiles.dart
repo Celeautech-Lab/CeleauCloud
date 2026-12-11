@@ -7,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../core/theme/app_theme.dart';
 import '../../core/utils/format.dart';
 import '../../core/widgets/file_icons.dart';
+import '../../core/widgets/tv.dart';
 import '../../data/models/remote_entry.dart';
 import '../../providers/cloud_providers.dart';
 import '../../services/filebrowser/fb_models.dart';
@@ -146,6 +147,7 @@ class CloudListTile extends StatelessWidget {
     required this.onSecondaryTap,
     required this.menu,
     this.subtitleOverride,
+    this.autofocus = false,
     this.protection = Protection.unknown,
   });
 
@@ -162,13 +164,18 @@ class CloudListTile extends StatelessWidget {
   /// For search results: the folder containing the item.
   final String? subtitleOverride;
 
+  /// On a TV, where the remote starts when the folder opens.
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final details = subtitleOverride ?? itemDetails(item);
-    return GestureDetector(
+    final tv = TvMode.of(context);
+    final tile = GestureDetector(
       onSecondaryTapDown: (d) => onSecondaryTap(d.globalPosition),
       child: ListTile(
+        autofocus: tv && autofocus,
         selected: selected,
         selectedTileColor: theme.colorScheme.surfaceContainerHigh,
         selectedColor: theme.colorScheme.onSurface,
@@ -211,11 +218,14 @@ class CloudListTile extends StatelessWidget {
                   ),
                 ],
               ),
-        trailing: selecting ? null : menu,
+        // On a TV the menu opens by holding OK: one stop per row.
+        trailing: selecting ? null : (tv ? ExcludeFocus(child: menu) : menu),
         onTap: onTap,
         onLongPress: onLongPress,
       ),
     );
+    if (!tv) return tile;
+    return TvHold(onPressed: onTap, onHold: onSecondaryTap, child: tile);
   }
 }
 
@@ -232,6 +242,7 @@ class CloudGridTile extends StatelessWidget {
     required this.tileSize,
     required this.menu,
     this.protection = Protection.unknown,
+    this.autofocus = false,
   });
 
   final Widget menu;
@@ -246,13 +257,17 @@ class CloudGridTile extends StatelessWidget {
   final void Function(Offset position) onSecondaryTap;
   final double tileSize;
 
+  /// On a TV, where the remote starts when the folder opens.
+  final bool autofocus;
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final scheme = theme.colorScheme;
     // Photos fill the tile; other items show their name.
     final photo = !item.isDir && item.mediaKind == MediaKind.image;
-    return GestureDetector(
+    final tv = TvMode.of(context);
+    final tile = GestureDetector(
       onSecondaryTapDown: (d) => onSecondaryTap(d.globalPosition),
       child: Material(
         color: scheme.surfaceContainer,
@@ -265,6 +280,7 @@ class CloudGridTile extends StatelessWidget {
           ),
         ),
         child: InkWell(
+          autofocus: tv && autofocus,
           onTap: onTap,
           onLongPress: onLongPress,
           child: Column(
@@ -323,7 +339,7 @@ class CloudGridTile extends StatelessWidget {
                               visualDensity: VisualDensity.compact,
                             ),
                           ),
-                          child: menu,
+                          child: tv ? ExcludeFocus(child: menu) : menu,
                         ),
                       ),
                     if (selecting)
@@ -360,5 +376,7 @@ class CloudGridTile extends StatelessWidget {
         ),
       ),
     );
+    if (!tv) return tile;
+    return TvHold(onPressed: onTap, onHold: onSecondaryTap, child: tile);
   }
 }

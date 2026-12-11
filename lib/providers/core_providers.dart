@@ -18,4 +18,7 @@ final logFileStoreProvider = Provider<LogFileStore>(
 /// "download").
 final mediaPlaybackAvailableProvider = Provider<bool>((ref) => true);
 
+/// True on an Android TV (overridden in main()): remote control, no touch.
+final isTvProvider = Provider<bool>((ref) => false);
+
 final secureStoreProvider = Provider<SecureStore>((ref) => SecureStore());

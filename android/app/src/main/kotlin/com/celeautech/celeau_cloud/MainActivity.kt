@@ -1,8 +1,12 @@
 package com.celeautech.celeau_cloud
 
+import android.app.UiModeManager
 import android.content.ActivityNotFoundException
 import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
+import android.content.res.Configuration
 import android.net.Uri
 import android.os.Build
 import android.os.Environment
@@ -17,12 +21,19 @@ import java.io.File
 import kotlin.concurrent.thread
 
 /**
- * Installation of a downloaded update (after the user's consent), opening a
+ * Tells whether the device is a TV; installation of a downloaded update (after the user's consent), opening a
  * downloaded file and saving one to Downloads.
  */
 class MainActivity : FlutterActivity() {
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "celeaucloud/device")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "isTv" -> result.success(isTv())
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "celeaucloud/installer")
             .setMethodCallHandler { call, result ->
                 try {
@@ -68,6 +79,13 @@ class MainActivity : FlutterActivity() {
                     result.error("files", e.message, null)
                 }
             }
+    }
+
+    /** A television: the app is then driven by a remote control. */
+    private fun isTv(): Boolean {
+        val modes = getSystemService(Context.UI_MODE_SERVICE) as UiModeManager
+        return modes.currentModeType == Configuration.UI_MODE_TYPE_TELEVISION ||
+            packageManager.hasSystemFeature(PackageManager.FEATURE_LEANBACK)
     }
 
     private fun install(path: String?) {
