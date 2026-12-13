@@ -1,0 +1,22 @@
+# Configuration of snapraid_db_backup.sh (installed as /usr/local/sbin/celeau-snapraid).
+# Copy to /etc/celeau/db_backup.conf, owned by root, mode 644.
+# Read as a shell file: KEY="value", no space around "=".
+
+# The FileBrowser database, on the NAS (the ./database folder of the stack).
+DB_FILE="/srv/dev-disk-by-uuid-00000000-0000-0000-0000-000000000000/docker/filebrowser/database/filebrowser.db"
+
+# Where the dated copies go. Put it on a disk covered by SnapRAID and NOT
+# under an excluded folder, so that the sync that follows protects them.
+BACKUP_DIR="/srv/dev-disk-by-uuid-00000000-0000-0000-0000-000000000000/docker/filebrowser/backup"
+
+# Name of the FileBrowser container (docker ps).
+CONTAINER="filebrowser"
+
+# Number of copies kept (one per night sync). 0 keeps them all.
+KEEP=14
+
+# Seconds docker gives the container to stop.
+STOP_TIMEOUT=30
+
+# The real snapraid (command -v snapraid).
+SNAPRAID_BIN="/usr/bin/snapraid"

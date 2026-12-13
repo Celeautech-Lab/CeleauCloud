@@ -3,6 +3,31 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+No change in the app: documentation and server scripts only.
+
+### Added
+
+- `server/nas/snapraid_db_backup.sh` (installed as `celeau-snapraid`) and
+  `db_backup.conf.example`: a wrapper around `snapraid` that copies the
+  FileBrowser database to a dated file before each sync, with the container
+  stopped for a few seconds, and keeps the last 14 copies. The night script
+  uses it through `SNAPRAID_CMD`. Tested by `test_snapraid_db_backup.sh`.
+
+### Documentation
+
+- `docs/guide/01-nas.md`: when the FileBrowser stack is on a SnapRAID data
+  disk, exclude its database folder (OMV *Rules*, and the *Prepend* checkbox
+  that produces an invalid `//` rule), and back it up with the wrapper. New
+  troubleshooting rows: invalid exclude rule, scrub *file errors*, backup
+  errors.
+- `docs/guide/02-raspberry-pi.md`: `SNAPRAID_CMD` when logging in as root or
+  with the wrapper; why the first scrubs have *Nothing to do*.
+- `docs/guide/06-everyday-use.md`, `docs/guide/07-maintenance.md`: first
+  scrubs, `snapraid diff` before `fix`, restoring the database, updating the
+  wrapper.
+
 ## 3.1.1 — 2026-12
 
 ### Fixed

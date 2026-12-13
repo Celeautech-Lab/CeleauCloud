@@ -71,6 +71,54 @@ The nightly sync is run by the [Raspberry Pi](02-raspberry-pi.md#26-night-sync-s
 
 ✅ Check: no SnapRAID job is scheduled on the NAS itself.
 
+### The FileBrowser database and SnapRAID
+
+Skip this if the [FileBrowser stack](#110-filebrowser-in-docker) lives on the system drive, outside the array.
+
+When its folder is on a SnapRAID **data disk**, `database/filebrowser.db` changes whenever someone logs in or a setting changes. A file that changed since the last sync has no valid parity, and it also weakens the recovery of the **other** disks' blocks that share its parity. A scrub reports it as a *file error* (`snapraid -c <config> diff` lists it as `update`). So exclude the database folder, and protect it with dated copies instead (below).
+
+**Exclude it.** With OMV: *Services › SnapRAID › Rules*, add a rule:
+
+* *Rule*: the folder from the root of the data disk, with a slash at both ends, for example `/docker/filebrowser/database/`;
+* *Prepend*: **unchecked** when the rule already starts with `/`. Checked, it adds a second one: `//docker/…` is refused by SnapRAID (*Invalid 'exclude' specification*) and **every** sync fails until it is fixed;
+* *Type*: *Exclusion*.
+
+Save, then **apply** the pending changes: OMV writes the configuration file only then. Do not edit the file by hand, OMV rewrites it. On Debian, add `exclude /docker/filebrowser/database/` to `/etc/snapraid.conf`.
+
+```bash
+grep -n exclude <config>
+sudo snapraid -c <config> diff      # expected: "remove …/filebrowser.db" and nothing else
+sudo snapraid -c <config> sync
+```
+
+✅ Check: `grep` shows the rule with a single leading `/`, and `snapraid diff` then says *No differences*.
+
+**Back it up before every night sync.** [`snapraid_db_backup.sh`](../../server/nas/snapraid_db_backup.sh) wraps `snapraid`: before a `sync`, it stops the container for a few seconds (the database must not be written while it is copied), copies the database to a dated file, starts the container again, then runs `snapraid` with the same arguments. Any other command (`scrub`, `status`…) goes straight through. The copies never change once written, so the sync that follows protects them. A failed copy never blocks the sync: it writes a `db backup ERROR (…)` line to the night journal.
+
+Copy `server/nas/` to the NAS as in [1.12](#112-automatic-shutdown), then on the NAS:
+
+```bash
+cd ~/celeau-nas
+sudo install -m 755 snapraid_db_backup.sh /usr/local/sbin/celeau-snapraid
+sudo install -d -m 755 /etc/celeau
+sudo install -m 644 db_backup.conf.example /etc/celeau/db_backup.conf
+sudo nano /etc/celeau/db_backup.conf         # DB_FILE, BACKUP_DIR, CONTAINER, SNAPRAID_BIN
+```
+
+`BACKUP_DIR` must be on a disk of the array and **not** under the excluded folder, for example `/docker/filebrowser/backup/` next to it. `KEEP` copies are kept (14 by default). The script and its configuration run as root: keep both owned by root and writable by root only.
+
+Then make the night script use it: on the Pi, set [`SNAPRAID_CMD`](02-raspberry-pi.md#every-key-of-night_syncconf) to `sudo -n /usr/local/sbin/celeau-snapraid` (add the [`NOPASSWD` rule](#sudo) for it), or to `/usr/local/sbin/celeau-snapraid` if `NAS_SSH` logs in as `root`.
+
+```bash
+sudo /usr/local/sbin/celeau-snapraid -c <config> sync
+sudo ls -l /srv/…/docker/filebrowser/backup/     # your BACKUP_DIR
+sudo docker ps --format '{{.Names}} {{.Status}}'
+```
+
+✅ Check: the output starts with `db backup done: …`, the copy has the size of the database, and the container is `Up` again. After the next night, the journal shows `db backup done` just before `sync OK`.
+
+Express Sync and *Start sync* in the app run `snapraid` directly: they make no copy, which is fine, as the night sync does. To restore a copy, see [7.5](07-maintenance.md#75-filebrowser).
+
 ## 1.5 mergerfs pool
 
 *Why: the family sees one big folder instead of several disks.*
@@ -161,6 +209,8 @@ nas-user ALL=(ALL) NOPASSWD: ALL
 ```
 # night sync and Express Sync
 nas-user ALL=(root) NOPASSWD: /usr/bin/snapraid
+# only with the database backup wrapper (section 1.4)
+nas-user ALL=(root) NOPASSWD: /usr/local/sbin/celeau-snapraid
 # only if SMART_DISKS is set in night_sync.conf
 nas-user ALL=(root) NOPASSWD: /usr/sbin/smartctl
 # only without the automatic shutdown (AUTOSHUTDOWN_INSTALLED="no")
@@ -231,6 +281,8 @@ mkdir -p database config && sudo chown 1000:100 database config   # same IDs as 
 docker compose up -d
 docker logs filebrowser    # shows the generated password of the "admin" user (once)
 ```
+
+If you put this folder on a SnapRAID data disk rather than on the system drive, exclude its `database` folder from SnapRAID and back it up as described in [The FileBrowser database and SnapRAID](#the-filebrowser-database-and-snapraid).
 
 Keep the word `filebrowser` in the image or container name: the app finds the cloud folder (*Detect*) by looking for it and reading what is mounted on `/srv`.
 
@@ -409,6 +461,9 @@ Later, once the app is set up ([step 4](04-first-setup.md)):
 | --- | --- |
 | SSH: *permission denied* | The key is not in the user's `authorized_keys`, or on OMV the user is not in the `_ssh` group. |
 | *sudo: a password is required* | A `NOPASSWD` rule is missing ([section 1.8](#18-ssh-user-key-and-sudo)). |
+| SnapRAID: *Invalid 'exclude' specification '//…'* | A rule of *Services › SnapRAID › Rules* was saved with *Prepend* checked and a leading `/`: uncheck *Prepend* (or remove the `/`), save and apply. Every sync fails until then ([section 1.4](#the-filebrowser-database-and-snapraid)). |
+| A scrub reports *file errors*, but no data or I/O error | A file changed since the last sync. `sudo snapraid -c <config> diff` lists it as `update`: the next sync fixes it. If it keeps changing (a database), exclude it ([section 1.4](#the-filebrowser-database-and-snapraid)). If `diff` does not list it, it is real corruption: `sudo snapraid -c <config> -e fix`, **before** any sync. |
+| `db backup ERROR (…)` in the night journal | The database copy of `celeau-snapraid` failed for the reason given; the sync itself still ran. Check `/etc/celeau/db_backup.conf` and `sudo docker ps`. |
 | The NAS does not wake | Wake-on-LAN off in the BIOS or on the card (`ethtool` must show `g`), wrong MAC, or the Pi is not on the same LAN segment. |
 | The NAS never turns off by itself | `cat /run/celeau-autoshutdown/status` names what keeps it on; check `systemctl status celeau-autoshutdown.timer`. |
 | FileBrowser shows an empty or small cloud | It started before the pool, or serves a branch instead of the pool. |

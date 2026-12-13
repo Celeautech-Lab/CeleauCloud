@@ -121,7 +121,7 @@ The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `
 | `NAS_SSH` | none | The NAS as `ssh` reaches it: `nas-user@100.x.y.z` (or MagicDNS name). |
 | `NAS_MAC` | none | MAC address of the NAS, for Wake-on-LAN. |
 | `SNAPRAID_CONF` | `/etc/snapraid.conf` | SnapRAID configuration **on the NAS**. No spaces. With OMV, set it to the file under `/etc/snapraid/`. |
-| `SNAPRAID_CMD` | `sudo -n snapraid` | How to run SnapRAID there. |
+| `SNAPRAID_CMD` | `sudo -n snapraid` | How to run SnapRAID there. `snapraid` alone when `NAS_SSH` logs in as `root`. To back up the FileBrowser database before each sync: `sudo -n /usr/local/sbin/celeau-snapraid` ([details](01-nas.md#the-filebrowser-database-and-snapraid)). |
 | `LOG_FILE` | `$HOME/night_sync.log` | The journal the app reads. Its folder must exist. |
 | `SSH_KEY` | empty | Private key `ssh` must use (`-i`). Empty: the default keys of the user. Set it if the script runs as another user, root included. |
 | `SSH_OPTS` | `-o BatchMode=yes -o ConnectTimeout=5` | Other `ssh` options. |
@@ -130,7 +130,7 @@ The file is read **as a shell file**: `KEY="value"`, no space around `=`. Only `
 | `AUTOSHUTDOWN_INSTALLED` | `yes` | `yes`: the script never powers the NAS off, the [automatic shutdown](01-nas.md#112-automatic-shutdown) does. `no`: it powers it off at the end, only if it woke it. |
 | `NAS_POWEROFF_CMD` | `sudo -n systemctl poweroff` | Command used with `no`. |
 | `SCRUB_DAY` | `7` | Weekly scrub after a good sync: `1` Monday … `7` Sunday, `0` never. |
-| `SCRUB_ARGS` | `-p 5 -o 10` | 5 % of the array, blocks at least 10 days old. |
+| `SCRUB_ARGS` | `-p 5 -o 10` | 5 % of the array, blocks at least 10 days old. During the first 10 days after the first sync, no block is old enough: SnapRAID answers *Nothing to do* and the journal still says `scrub OK`. |
 | `LOCK_FILE` | `${TMPDIR:-/tmp}/celeau-synchro.lock` | Prevents two runs at once. The default keeps its 3.0 name, so that an old and a new copy of the script never run together. |
 | `LOCK_METHOD` | `auto` | `auto` uses `flock`; `dir` locks with a folder. |
 | `DISK_MOUNTS` | empty | Mount points **on the NAS** to watch, space separated (no space inside a path), for example `/srv/mergerfs/pool`. |

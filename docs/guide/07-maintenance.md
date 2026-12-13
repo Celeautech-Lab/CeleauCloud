@@ -38,6 +38,8 @@ cd ~/celeau-nas
 sudo install -m 755 celeau-autoshutdown.sh /usr/local/sbin/celeau-autoshutdown
 sudo install -m 644 celeau-autoshutdown.service celeau-autoshutdown.timer /etc/systemd/system/
 sudo systemctl daemon-reload
+# only if you use the database backup wrapper
+sudo install -m 755 snapraid_db_backup.sh /usr/local/sbin/celeau-snapraid
 ```
 
 ✅ Check: `systemctl status celeau-wake` on the Pi and `systemctl status celeau-autoshutdown.timer` on the NAS are active.
@@ -48,11 +50,28 @@ Version 2.63.23 is the last one: keep the image pinned. It will get no security 
 
 ✅ Check: nothing is forwarded to the NAS on your router, and no Tailscale *Funnel* is on.
 
+**Restore the database** (accounts, rules, shares) from a copy made by the [backup wrapper](01-nas.md#the-filebrowser-database-and-snapraid):
+
+```bash
+sudo ls -l <BACKUP_DIR>                          # pick a copy: filebrowser-<date>.db
+sudo docker stop filebrowser
+sudo cp -p <BACKUP_DIR>/filebrowser-<date>.db <stack folder>/database/filebrowser.db
+sudo docker start filebrowser
+```
+
+Changes made after that copy (new accounts, passwords, shares) are lost.
+
+✅ Check: you can log in to the web page and the app with the accounts of that date.
+
 ## 7.6 Scrub
 
 *Why: a scrub finds silent errors while the parity can still repair them.*
 
 The night script scrubs a part of the array every week (`SCRUB_DAY`, `SCRUB_ARGS` in [`night_sync.conf`](02-raspberry-pi.md#every-key-of-night_syncconf)). *Scrub now* on the *SnapRAID* page does it on demand.
+
+* With the default `-o 10`, the first scrubs after the first sync have *Nothing to do*: no block is 10 days old yet. To check everything once right away: `sudo snapraid -c <config> scrub -p new`.
+* `snapraid status` tells what is left: *N% of the array is not scrubbed*, the age of the oldest block, and *No error detected*.
+* A *file error* with no data or I/O error is usually a file changed since the last sync: run `snapraid diff` **before** any `fix` ([troubleshooting](01-nas.md#114-troubleshooting)). `fix` would bring back the old version of a file that was changed on purpose.
 
 ✅ Check: the *SnapRAID* page shows a recent scrub.
 
