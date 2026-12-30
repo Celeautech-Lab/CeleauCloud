@@ -3,7 +3,7 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 3.1.2 — 2026-12
 
 ### Changed
 
