@@ -25,7 +25,8 @@ import '../../services/config/config_crypto.dart';
 import '../../services/filebrowser/fb_client.dart';
 import '../../services/security/app_lock.dart';
 
-const _extension = 'celeau';
+/// Not `celeau`: that is the extension of the series of CeleauSlicer.
+const _extension = 'celeaucloud';
 
 // Top level so that only plain values are sent to the isolate.
 Future<String> _encrypt(String plain, String passphrase) =>
@@ -152,7 +153,13 @@ Future<void> importSettings(BuildContext context, WidgetRef ref) async {
   final log = ref.read(activitySinkProvider);
   final container = ProviderScope.containerOf(context, listen: false);
   try {
-    final files = await FilePicker.pickFiles(dialogTitle: 'Settings file');
+    // Phones do not know this extension: any file can be picked there, and its
+    // content tells whether it is a settings file.
+    final files = await FilePicker.pickFiles(
+      dialogTitle: 'Settings file',
+      type: PlatformInfo.isDesktop ? FileType.custom : FileType.any,
+      allowedExtensions: PlatformInfo.isDesktop ? const [_extension] : null,
+    );
     if (files.isEmpty || !context.mounted) return;
     if ((await files.first.length() ?? 0) > 1 << 20) {
       throw const ConfigFileException(

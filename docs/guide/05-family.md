@@ -63,7 +63,7 @@ Members need the *share* permission to make [shared links](06-everyday-use.md#63
 
 1. **Settings › Export & import › Export Family profile**.
 2. *Their user name (optional)*, then a passphrase of at least 10 characters, typed twice.
-3. Send the `.celeau` file to the member, and the passphrase and provisional password by another way.
+3. Send the `.celeaucloud` file to the member, and the passphrase and provisional password by another way.
 
 The profile holds only the FileBrowser address, the member's user name, the wake service address and token, and display preferences ([details](04-first-setup.md#49-export-and-import-settings)). Whoever opens it can wake the server.
 

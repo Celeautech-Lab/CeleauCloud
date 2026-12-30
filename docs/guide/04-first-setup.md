@@ -130,16 +130,16 @@ Without any of these, root actions fail fast with `sudo: a password is required`
 
 *Why: to set up another device without typing everything again.*
 
-**Settings › Export & import** writes a `.celeau` file encrypted with a passphrase of at least 10 characters (AES-256-GCM, key derived with PBKDF2-HMAC-SHA256, 600,000 iterations). A lost passphrase cannot be recovered.
+**Settings › Export & import** writes a `.celeaucloud` file encrypted with a passphrase of at least 10 characters (AES-256-GCM, key derived with PBKDF2-HMAC-SHA256, 600,000 iterations). A lost passphrase cannot be recovered.
 
 | Export | Contains |
 |---|---|
 | **Export Admin (full)** (administrators) | Every setting, SSH connections, keys and passwords, trusted host keys, FileBrowser account and password, wake service. Whoever opens it controls your servers. |
 | **Export Family profile** | Only the FileBrowser address, the member's user name, the wake service address and token, and display preferences. Never SSH data nor administrator credentials. |
 
-*Import* (also **Import a settings file** on the sign-in screen) shows a summary before anything changes. The App Lock is not exported. Note that the wake token in a family profile lets its holder wake the server.
+*Import* (also **Import a settings file** on the sign-in screen) shows a summary before anything changes. The App Lock is not exported. A file exported by version 3.1.1 or earlier ends with `.celeau`: on a computer, rename it to `.celeaucloud` first. Note that the wake token in a family profile lets its holder wake the server.
 
-✅ Check: the app says *Settings exported*, and the `.celeau` file is where you saved it.
+✅ Check: the app says *Settings exported*, and the `.celeaucloud` file is where you saved it.
 
 ## 4.10 SSH settings and accounts
 

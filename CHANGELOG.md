@@ -5,7 +5,13 @@ Versions follow [Semantic Versioning](https://semver.org/).
 
 ## Unreleased
 
-No change in the app: documentation and server scripts only.
+### Changed
+
+- **Exported settings end with `.celeaucloud`** instead of `.celeau`, which is
+  the extension of the series of CeleauSlicer: with both on a computer, Windows
+  opened the settings with the slicer. On a computer, *Import* now only lists
+  `.celeaucloud` files; rename an older file to import it. The content did not
+  change.
 
 ### Added
 
