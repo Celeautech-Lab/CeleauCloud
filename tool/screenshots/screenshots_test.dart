@@ -470,7 +470,8 @@ void main() {
         Offset.zero & Size(logo.width.toDouble(), logo.height.toDouble()),
         Rect.fromLTWH((size.width - width) / 2, 26, width, height),
         Paint()
-          ..filterQuality = FilterQuality.high
+          // Medium: the only one that averages when it shrinks this much.
+          ..filterQuality = FilterQuality.medium
           ..colorFilter = const ColorFilter.mode(AppTheme.ink, BlendMode.srcIn),
       );
       final name = TextPainter(
