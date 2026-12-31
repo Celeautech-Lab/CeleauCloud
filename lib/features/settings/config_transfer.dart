@@ -16,6 +16,7 @@ import '../../data/models/log_entry.dart';
 import '../../providers/cloud_providers.dart';
 import '../../providers/core_providers.dart';
 import '../../providers/log_provider.dart';
+import '../../providers/opened_file_provider.dart';
 import '../../providers/session_provider.dart';
 import '../../providers/settings_provider.dart';
 import '../../providers/ssh_vault_provider.dart';
@@ -24,9 +25,6 @@ import '../../services/config/config_bundle.dart';
 import '../../services/config/config_crypto.dart';
 import '../../services/filebrowser/fb_client.dart';
 import '../../services/security/app_lock.dart';
-
-/// Not `celeau`: that is the extension of the series of CeleauSlicer.
-const _extension = 'celeaucloud';
 
 // Top level so that only plain values are sent to the isolate.
 Future<String> _encrypt(String plain, String passphrase) =>
@@ -125,7 +123,7 @@ Future<void> exportSettings(
   final bytes = Uint8List.fromList(utf8.encode(encrypted));
   try {
     final uri = await FilePicker.saveFile(
-      fileName: 'celeaucloud-${kind.name}.$_extension',
+      fileName: 'celeaucloud-${kind.name}.$settingsFileExtension',
       bytes: bytes,
       mimeType: 'application/octet-stream',
       dialogTitle: 'Save the settings file',
@@ -145,7 +143,42 @@ Future<void> exportSettings(
   }
 }
 
-Future<void> importSettings(BuildContext context, WidgetRef ref) async {
+/// The content of [path], or of the file the user picks. Null when no file was
+/// picked.
+Future<String?> _readSettingsFile(String? path) async {
+  final int size;
+  final Stream<List<int>> bytes;
+  if (path != null) {
+    final file = File(path);
+    size = await file.length();
+    bytes = file.openRead();
+  } else {
+    // Phones do not know this extension: any file can be picked there, and its
+    // content tells whether it is a settings file.
+    final files = await FilePicker.pickFiles(
+      dialogTitle: 'Settings file',
+      type: PlatformInfo.isDesktop ? FileType.custom : FileType.any,
+      allowedExtensions: PlatformInfo.isDesktop
+          ? const [settingsFileExtension]
+          : null,
+    );
+    if (files.isEmpty) return null;
+    size = await files.first.length() ?? 0;
+    bytes = files.first.readAsByteStream();
+  }
+  if (size > 1 << 20) {
+    throw const ConfigFileException('This is not a CeleauCloud settings file.');
+  }
+  return utf8.decoder.bind(bytes).join();
+}
+
+/// Imports the file at [path] (the app was opened with it), or one that the
+/// user picks. The passphrase and a confirmation are asked in both cases.
+Future<void> importSettings(
+  BuildContext context,
+  WidgetRef ref, {
+  String? path,
+}) async {
   // Read before any screen change.
   final prefs = ref.read(sharedPreferencesProvider);
   final store = ref.read(secureStoreProvider);
@@ -153,23 +186,8 @@ Future<void> importSettings(BuildContext context, WidgetRef ref) async {
   final log = ref.read(activitySinkProvider);
   final container = ProviderScope.containerOf(context, listen: false);
   try {
-    // Phones do not know this extension: any file can be picked there, and its
-    // content tells whether it is a settings file.
-    final files = await FilePicker.pickFiles(
-      dialogTitle: 'Settings file',
-      type: PlatformInfo.isDesktop ? FileType.custom : FileType.any,
-      allowedExtensions: PlatformInfo.isDesktop ? const [_extension] : null,
-    );
-    if (files.isEmpty || !context.mounted) return;
-    if ((await files.first.length() ?? 0) > 1 << 20) {
-      throw const ConfigFileException(
-        'This is not a CeleauCloud settings file.',
-      );
-    }
-    final content = await utf8.decoder
-        .bind(files.first.readAsByteStream())
-        .join();
-    if (!context.mounted) return;
+    final content = await _readSettingsFile(path);
+    if (content == null || !context.mounted) return;
     final passphrase = await _askPassphrase(context, confirm: false);
     if (passphrase == null || !context.mounted) return;
     final bundle = await runWithProgress<ConfigBundle>(

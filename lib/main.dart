@@ -9,9 +9,10 @@ import 'app.dart';
 import 'core/utils/native_licenses.dart';
 import 'data/storage/log_file_store.dart';
 import 'providers/core_providers.dart';
+import 'providers/opened_file_provider.dart';
 import 'services/device/device_kind.dart';
 
-Future<void> main() async {
+Future<void> main(List<String> arguments) async {
   WidgetsFlutterBinding.ensureInitialized();
   registerNativeLicenses();
 
@@ -38,6 +39,9 @@ Future<void> main() async {
         logFileStoreProvider.overrideWithValue(logStore),
         mediaPlaybackAvailableProvider.overrideWithValue(mediaAvailable),
         isTvProvider.overrideWithValue(isTv),
+        openedFileProvider.overrideWith(
+          () => OpenedFile(settingsFileAmong(arguments)),
+        ),
       ],
       child: const CeleauCloudApp(),
     ),

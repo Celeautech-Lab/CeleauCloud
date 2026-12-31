@@ -8,6 +8,7 @@ import '../data/models/log_entry.dart';
 import '../providers/family_provider.dart';
 import '../providers/lock_provider.dart';
 import '../providers/log_provider.dart';
+import '../providers/opened_file_provider.dart';
 import '../providers/presence_provider.dart';
 import '../providers/session_provider.dart';
 import '../providers/settings_provider.dart';
@@ -20,6 +21,7 @@ import 'family/sign_in_screen.dart';
 import 'lock/lock_screen.dart';
 import 'onboarding/onboarding_screen.dart';
 import 'settings/app_lock_setup.dart';
+import 'settings/config_transfer.dart';
 import 'shell/home_shell.dart';
 
 /// Decides what the user sees: lock screen, onboarding or the app.
@@ -92,6 +94,14 @@ class _RootGateState extends ConsumerState<RootGate> {
       }
     }
     _offering = false;
+  }
+
+  /// The app was opened with a settings file: same import as from the settings,
+  /// with its passphrase and its confirmation.
+  Future<void> _importOpened() async {
+    if (!mounted) return;
+    final path = ref.read(openedFileProvider.notifier).take();
+    if (path != null) await importSettings(context, ref, path: path);
   }
 
   /// Grace period before re-locking (switching apps briefly, file dialogs).
@@ -219,6 +229,13 @@ class _RootGateState extends ConsumerState<RootGate> {
         content = HomeShell(key: ValueKey('${session.username}|${session.role}'));
       }
       _shellBuilt = true;
+      // Never above the lock, nor before the account is known.
+      if (ref.watch(openedFileProvider) != null &&
+          !locked &&
+          !state.loading &&
+          content is! ChangePasswordScreen) {
+        WidgetsBinding.instance.addPostFrameCallback((_) => _importOpened());
+      }
       // Re-locking later keeps the app state (open folder, terminals) alive
       // but hidden and inert under the lock screen.
       child = Stack(

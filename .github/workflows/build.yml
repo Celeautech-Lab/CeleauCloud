@@ -213,6 +213,9 @@ jobs:
           }
           & $iscc "/DAppVersion=$version" installer\celeaucloud.iss
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Check the installer
+        shell: pwsh
+        run: ./scripts/ci/check_setup.ps1 -Setup (Resolve-Path CeleauCloud-windows-x64-setup.exe)
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: CeleauCloud-windows-x64

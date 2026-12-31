@@ -15,6 +15,7 @@ PrivilegesRequired=lowest
 ArchitecturesAllowed=x64
 ArchitecturesInstallIn64BitMode=x64
 CloseApplications=yes
+ChangesAssociations=yes
 Compression=lzma2
 SolidCompression=yes
 OutputDir=..
@@ -30,6 +31,13 @@ Source: "..\build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignore
 [Icons]
 Name: "{autoprograms}\CeleauCloud"; Filename: "{app}\celeau_cloud.exe"
 Name: "{autodesktop}\CeleauCloud"; Filename: "{app}\celeau_cloud.exe"; Tasks: desktopicon
+
+[Registry]
+; Exported settings: their icon, and a double-click offers to import them.
+Root: HKA; Subkey: "Software\Classes\.celeaucloud"; ValueType: string; ValueData: "CeleauCloud.settings"; Flags: uninsdeletevalue uninsdeletekeyifempty
+Root: HKA; Subkey: "Software\Classes\CeleauCloud.settings"; ValueType: string; ValueData: "CeleauCloud settings"; Flags: uninsdeletekey
+Root: HKA; Subkey: "Software\Classes\CeleauCloud.settings\DefaultIcon"; ValueType: string; ValueData: "{app}\celeau_cloud.exe,0"
+Root: HKA; Subkey: "Software\Classes\CeleauCloud.settings\shell\open\command"; ValueType: string; ValueData: """{app}\celeau_cloud.exe"" ""%1"""
 
 [Run]
 Filename: "{app}\celeau_cloud.exe"; Description: "Launch CeleauCloud"; Flags: nowait postinstall skipifsilent

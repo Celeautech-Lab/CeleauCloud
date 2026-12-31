@@ -22,6 +22,21 @@ int APIENTRY wWinMain(_In_ HINSTANCE instance, _In_opt_ HINSTANCE prev,
   std::vector<std::string> command_line_arguments =
       GetCommandLineArguments();
 
+  // A settings file was double-clicked while the app runs. Two of them would
+  // overwrite each other's settings: the one that is open has to be closed.
+  if (!command_line_arguments.empty()) {
+    HWND running =
+        ::FindWindowW(L"FLUTTER_RUNNER_WIN32_WINDOW", L"CeleauCloud");
+    if (running != nullptr) {
+      ::MessageBoxW(nullptr,
+                    L"CeleauCloud is already open.\n\nClose it and open this "
+                    L"file again, or import it from Settings > Export & import.",
+                    L"CeleauCloud",
+                    MB_OK | MB_ICONINFORMATION | MB_SETFOREGROUND);
+      return EXIT_SUCCESS;
+    }
+  }
+
   project.set_dart_entrypoint_arguments(std::move(command_line_arguments));
 
   FlutterWindow window(project);
