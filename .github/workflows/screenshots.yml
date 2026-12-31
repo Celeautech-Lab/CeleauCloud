@@ -1,13 +1,13 @@
 name: Screenshots
 
 # Draws the pictures of docs/screenshots/ again, with made-up data only, and the
-# banner of the Android TV home screen. By hand: Actions > Screenshots > Run
-# workflow, then put the files of the artifact in the repository.
+# banner of the Android TV home screen, and commits what changed. By hand:
+# Actions > Screenshots > Run workflow. Look at the pictures of that commit.
 on:
   workflow_dispatch:
 
 permissions:
-  contents: read
+  contents: write                       # the commit
 
 jobs:
   draw:
@@ -16,8 +16,6 @@ jobs:
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          persist-credentials: false
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -33,11 +31,10 @@ jobs:
           for f in *; do l=$(echo "$f" | tr '[:upper:]' '[:lower:]'); [ -e "$l" ] || ln -s "$f" "$l"; done
           ls
       - run: flutter test tool/screenshots/screenshots_test.dart
-      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: screenshots
-          path: |
-            docs/screenshots/*.png
-            android/app/src/main/res/drawable-xhdpi/tv_banner.png
-          if-no-files-found: error
-          retention-days: 7
+      - name: Put them in the repository
+        run: |
+          git add docs/screenshots/*.png android/app/src/main/res/drawable-xhdpi/tv_banner.png
+          if git diff --cached --quiet; then echo "Nothing changed"; exit 0; fi
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+            commit -m "Draw the screenshots again"
+          git push

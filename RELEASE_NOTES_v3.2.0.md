@@ -6,7 +6,7 @@ Your server needs no change.
 
 - **New logo:** the CeleauTech mark in a cloud. It is the icon of the app on every platform, and it is on the lock screen, in the compact menu and on the Android TV banner.
 - **Settings files on Windows.** With the installer, `.celeaucloud` files have the icon of CeleauCloud. A double-click opens the app, which asks for the passphrase and shows what is in the file before anything changes. The App Lock comes first. If CeleauCloud is already open, it asks you to close it first.
-- The screenshots of the documentation still show the previous logo.
+- The screenshots of the documentation show the new logo.
 
 A file exported by version 3.1.1 or earlier ends with `.celeau`: rename it to `.celeaucloud`, or export it again.
 

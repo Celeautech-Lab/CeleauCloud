@@ -97,7 +97,7 @@ Every run builds the five platforms (the repository is public, so the minutes ar
 
 Each build job generates its platform folder with the bootstrap script and uploads its artifact to the run page. A newer run on the same ref cancels the previous one.
 
-**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`, `id-token: write` and `attestations: write`. The Windows job installs Inno Setup from Chocolatey when the runner lacks it; when it lacks `unzip`, which the Flutter setup action calls, `scripts/ci/unzip` stands in for it.
+**Supply chain.** Actions are pinned to commit SHAs. The token is read-only everywhere except in the release job, which has `contents: write`, `id-token: write` and `attestations: write`, and in `screenshots.yml`, which only runs by hand and commits the pictures of the documentation (`contents: write`). The Windows job installs Inno Setup from Chocolatey when the runner lacks it; when it lacks `unzip`, which the Flutter setup action calls, `scripts/ci/unzip` stands in for it.
 
 ## Releasing
 

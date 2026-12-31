@@ -30,8 +30,8 @@ flutter pub get
 flutter test tool/screenshots/screenshots_test.dart
 ```
 
-Without Flutter: *Actions › Screenshots › Run workflow* on GitHub, then take the
-files of its artifact.
+Without Flutter: *Actions › Screenshots › Run workflow* on GitHub draws them and
+commits what changed.
 
 It also writes the banner of the Android TV home screen
 (`android/app/src/main/res/drawable-xhdpi/tv_banner.png`).
