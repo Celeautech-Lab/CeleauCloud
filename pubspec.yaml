@@ -5,7 +5,7 @@ description: >-
 # License: PolyForm Noncommercial License 1.0.0 (see LICENSE).
 # Commercial use requires a written agreement: celeautech.contact@gmail.com
 publish_to: none
-version: 3.1.2+6
+version: 3.2.0+7
 repository: https://github.com/Celeautech-Lab/CeleauCloud
 
 environment:
@@ -60,7 +60,7 @@ flutter:
   # Branding. The whole folder is declared so the build never fails if a logo is
   # missing: the app falls back to a drawn monogram at runtime.
   #   assets/images/logo_wide.png   -> header / navigation rail (wide logo)
-  #   assets/images/logo_square.png -> lock screen, onboarding, compact rail
+  #   assets/images/logo_square.png -> lock screen, onboarding, compact rail (cloud)
   assets:
     - assets/images/
     # Notice and license texts of the native media libraries (libmpv, FFmpeg),
@@ -76,10 +76,8 @@ flutter_launcher_icons:
   min_sdk_android: 24
   adaptive_icon_background: "#FAFAFA"
   adaptive_icon_foreground: "assets/icon/app_icon_foreground.png"
-  windows:
-    generate: true
-    image_path: "assets/icon/app_icon.png"
-    icon_size: 256
+  # Windows is not here: windows/runner/resources/app_icon.ico is in the
+  # repository, with a simpler drawing for the small sizes.
   macos:
     generate: true
-    image_path: "assets/icon/app_icon.png"
+    image_path: "assets/icon/app_icon_rounded.png"

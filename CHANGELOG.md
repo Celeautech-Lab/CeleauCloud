@@ -3,6 +3,21 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.2.0 — 2026-12
+
+### Added
+
+- **Settings files open with the app on Windows.** With the installer,
+  `.celeaucloud` files have the icon of CeleauCloud, and a double-click opens
+  the app, which asks for the passphrase and shows the summary before anything
+  changes, after the App Lock. When CeleauCloud is already open, it says so.
+
+### Changed
+
+- **New logo: the CeleauTech mark in a cloud**, for the app icon on every
+  platform, the lock screen, the compact menu and the Android TV banner. The
+  CeleauTech logo stays in the wide menu and in *About*.
+
 ## 3.1.2 — 2026-12
 
 ### Changed

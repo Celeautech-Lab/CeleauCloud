@@ -1,8 +1,5 @@
 <p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/images/logo_wide_light.png">
-    <img src="assets/images/logo_wide.png" alt="CeleauTech" height="72">
-  </picture>
+  <img src="assets/icon/app_icon_rounded.png" alt="CeleauCloud" height="112">
 </p>
 
 <h1 align="center">CeleauCloud</h1>

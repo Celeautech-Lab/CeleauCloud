@@ -30,9 +30,8 @@ flutter pub get
 flutter test tool/screenshots/screenshots_test.dart
 ```
 
-It also writes `docs/images/logo_wide_light.png`, the logo shown on GitHub in the
-dark theme, from `assets/images/logo_wide.png`, and the banner of the Android TV
-home screen (`android/app/src/main/res/drawable-xhdpi/tv_banner.png`).
+It also writes the banner of the Android TV home screen
+(`android/app/src/main/res/drawable-xhdpi/tv_banner.png`).
 
 * The tool is in [`tool/screenshots/`](../../tool/screenshots/): `demo.dart`
   holds the made-up server, files, pictures and command outputs,

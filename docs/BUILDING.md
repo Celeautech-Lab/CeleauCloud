@@ -192,19 +192,22 @@ tool/screenshots/             # draws them from the real screens, with made-up d
 
 ## Branding: logos and app icon
 
-The CeleauTech logos are already included:
+The logos of CeleauTech and CeleauCloud (the CeleauTech mark in a cloud) are already included:
 
 | File | Used for |
 | --- | --- |
 | `assets/images/logo_wide.png` | Navigation rail header (wide screens), About, onboarding |
-| `assets/images/logo_square.png` | Lock screen, compact rail, app bars on phones |
-| `assets/icon/app_icon.png` | Launcher icon source (1024×1024, logo on white) |
+| `assets/images/logo_square.png` | CeleauCloud: lock screen, compact rail, app bars on phones |
+| `assets/icon/app_icon.png` | Icon of Android before 8 and of iOS (1024×1024, logo on white) |
+| `assets/icon/app_icon_rounded.png` | The same with round corners: macOS, README |
+| `windows/runner/resources/app_icon.ico` | Windows: app, shortcuts and `.celeaucloud` files (16 to 256 px, simpler at 32 px and less) |
+| `assets/icon/app_icon.svg`, `app_icon_small.svg` | Where the icons come from |
 | `assets/icon/app_icon_foreground.png` | Android adaptive icon foreground (transparent) |
 
 They belong to their owner and are not covered by the PolyForm license. To replace them:
 
 1. Export **black artwork on a transparent background** as PNG. The app tints the logos with the theme color, so the same file works in dark (white logo) and light (black logo) mode.
-2. Overwrite `assets/images/logo_wide.png` (wide, about 4:1) and `assets/images/logo_square.png` (about 1:1).
-3. Update `assets/icon/app_icon.png` (1024×1024, opaque) and `assets/icon/app_icon_foreground.png` (1024×1024, logo inside the central 66 %), then run `dart run flutter_launcher_icons`.
+2. Overwrite `assets/images/logo_wide.png` (wide, about 4:1) and `assets/images/logo_square.png` (up to 1.6 times wider than high).
+3. Update `assets/icon/app_icon.png` (1024×1024, opaque) and `assets/icon/app_icon_foreground.png` (1024×1024, logo inside the central 66 %), then run `dart run flutter_launcher_icons`. Replace the `.ico` of Windows too: it is not generated.
 
 `pubspec.yaml` declares the whole `assets/images/` folder, so a missing logo never breaks the build: the app draws a monochrome "C/" monogram instead.

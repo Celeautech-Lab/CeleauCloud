@@ -118,6 +118,7 @@ GeneratedPluginRegistrant.*
 /windows/**
 !/windows/**/
 !/windows/runner/main.cpp
+!/windows/runner/resources/app_icon.ico
 
 **/DerivedData/
 

@@ -390,37 +390,6 @@ void main() {
     await _capture(tester, 'settings', settings.ratio);
   });
 
-  // The CeleauTech logo is black on a transparent background: the light copy
-  // is what GitHub shows in its dark theme.
-  testWidgets('light logo for dark backgrounds', (tester) async {
-    await tester.runAsync(() async {
-      final bytes = await File('assets/images/logo_wide.png').readAsBytes();
-      final codec = await ui.instantiateImageCodec(bytes);
-      final source = (await codec.getNextFrame()).image;
-      final recorder = ui.PictureRecorder();
-      Canvas(recorder).drawImage(
-        source,
-        Offset.zero,
-        Paint()
-          ..colorFilter = const ColorFilter.mode(
-            Color(0xFFFAFAFA),
-            BlendMode.srcIn,
-          ),
-      );
-      final light = await recorder.endRecording().toImage(
-        source.width,
-        source.height,
-      );
-      final data = await light.toByteData(format: ui.ImageByteFormat.png);
-      await Directory('docs/images').create(recursive: true);
-      await File(
-        'docs/images/logo_wide_light.png',
-      ).writeAsBytes(data!.buffer.asUint8List());
-      source.dispose();
-      light.dispose();
-    });
-  });
-
   // The player of an Android TV, the remote on the play button. A drawn picture
   // stands for the film: tests have no video engine.
   testWidgets('Android TV player', (tester) async {
@@ -484,22 +453,22 @@ void main() {
   });
 
   // The banner of the Android TV home screen (320 x 180, monochrome): the
-  // CeleauTech logo and the name of the app, as the TV shows no other label.
+  // logo and the name of the app, as the TV shows no other label.
   testWidgets('Android TV banner', (tester) async {
     await tester.runAsync(() async {
       await _loadFonts();
-      final bytes = await File('assets/images/logo_wide.png').readAsBytes();
+      final bytes = await File('assets/images/logo_square.png').readAsBytes();
       final codec = await ui.instantiateImageCodec(bytes);
       final logo = (await codec.getNextFrame()).image;
       const size = Size(320, 180);
       final recorder = ui.PictureRecorder();
       final canvas = Canvas(recorder)..drawColor(AppTheme.paper, BlendMode.src);
-      final width = size.width * 0.78;
-      final height = width * logo.height / logo.width;
+      const height = 76.0;
+      final width = height * logo.width / logo.height;
       canvas.drawImageRect(
         logo,
         Offset.zero & Size(logo.width.toDouble(), logo.height.toDouble()),
-        Rect.fromLTWH((size.width - width) / 2, 46, width, height),
+        Rect.fromLTWH((size.width - width) / 2, 26, width, height),
         Paint()
           ..filterQuality = FilterQuality.high
           ..colorFilter = const ColorFilter.mode(AppTheme.ink, BlendMode.srcIn),
