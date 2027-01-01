@@ -78,7 +78,7 @@ shellcheck -s bash -S error server/*/*.sh
 
 [`.github/workflows/build.yml`](../.github/workflows/build.yml) runs on:
 
-* pushes to any branch;
+* pushes to any branch, unless they only change the documentation (`**/*.md`, `docs/**`);
 * pull requests;
 * tags `v*`;
 * *Run workflow* (manual).

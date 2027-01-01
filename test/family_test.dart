@@ -256,6 +256,101 @@ void main() {
       expect(server.exists('/users/kid/a.txt'), isTrue);
     });
 
+    Future<CloudUser> account(String name) async =>
+        (await backend.listUsers()).firstWhere((u) => u.username == name);
+
+    Future<void> deleteWithFiles(CloudUser user) => admin.deleteMember(
+      user,
+      actingPassword: FakeFileBrowser.adminPassword,
+      deleteFiles: true,
+    );
+
+    test('the files go with the account when asked, and only those', () async {
+      for (final name in ['bob', 'bobby']) {
+        await create(name, quota: 1000);
+        server.putFile('/users/$name/a.txt', 'a');
+      }
+      server.putFile('/users/bob/.trash/x/b.txt', 'b');
+      server.putFile('/users/bob/.versions/a.txt/1', 'c');
+      server.putFile('/Family/from-bob.txt', 'd');
+      await deleteWithFiles(await account('bob'));
+      expect(server.userNamed('bob'), isNull);
+      expect(server.exists('/users/bob'), isFalse);
+      expect(server.filesUnder('/users/bob'), isEmpty);
+      expect(server.exists('/users/bobby/a.txt'), isTrue);
+      expect(server.exists('/Family/from-bob.txt'), isTrue);
+      expect((await admin.readBook()).users.keys, ['bobby']);
+      expect((await admin.overview()).leftovers, isEmpty);
+    });
+
+    test('a folder that is already gone is not an error', () async {
+      await create('kid');
+      final kid = await account('kid');
+      await backend.delete('/users/kid');
+      await deleteWithFiles(kid);
+      expect(server.userNamed('kid'), isNull);
+    });
+
+    test('files used by another account block everything', () async {
+      await create('kid');
+      server.putFile('/users/kid/sub/a.txt', 'a');
+      final kid = await account('kid');
+
+      final scoped = server.addUser('scoped', _password, scope: '/users/kid/sub');
+      await expectLater(deleteWithFiles(kid), throwsA(isA<CloudException>()));
+      server.users.remove(scoped.id);
+
+      final ruled = server.addUser('ruled', _password, rules: [
+        {'path': '/', 'allow': false, 'regex': false},
+        {'path': '/users/kid', 'allow': true, 'regex': false},
+      ]);
+      await expectLater(deleteWithFiles(kid), throwsA(isA<CloudException>()));
+      server.users.remove(ruled.id);
+
+      final twin = server.addUser('KID', _password);
+      await expectLater(deleteWithFiles(kid), throwsA(isA<CloudException>()));
+      server.users.remove(twin.id);
+
+      expect(server.userNamed('kid'), isNotNull, reason: 'nothing changed');
+      expect(server.exists('/users/kid/sub/a.txt'), isTrue);
+    });
+
+    test('only a personal folder without an account can be deleted', () async {
+      await create('kid');
+      server.putFile('/users/kid/a.txt', 'a');
+      server.putFile('/Family/b.txt', 'b');
+      server.putFile('/users/${FakeFileBrowser.adminName}/c.txt', 'c');
+      final before = server.nodes.length;
+      for (final name in [
+        '', '.', '..', '/', 'kid/', '../Family', 'kid/a.txt', '.celeau',
+        'kid', 'Kid', FakeFileBrowser.adminName,
+      ]) {
+        await expectLater(
+          admin.deleteLeftover(name),
+          throwsA(isA<CloudException>()),
+          reason: name,
+        );
+      }
+      expect(server.nodes.length, before);
+    });
+
+    test('files that could not be deleted are listed, for another try', () async {
+      await create('kid');
+      server.putFile('/users/kid/a.txt', 'abc');
+      final kid = await account('kid');
+      server.refuseDeletes = true;
+      await expectLater(deleteWithFiles(kid), throwsA(isA<FilesNotDeleted>()));
+      expect(server.userNamed('kid'), isNull);
+
+      server.refuseDeletes = false;
+      final left = (await admin.overview()).leftovers.single;
+      expect(left.name, 'kid');
+      expect(left.used, 3);
+      await admin.deleteLeftover('kid');
+      expect(server.exists('/users/kid'), isFalse);
+      expect((await admin.overview()).leftovers, isEmpty);
+    });
+
     test('an exposed account can be isolated', () async {
       server.addUser('old', _password);
       final user = (await backend.listUsers()).last;

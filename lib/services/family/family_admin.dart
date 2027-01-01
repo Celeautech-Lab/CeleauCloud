@@ -18,15 +18,27 @@ class FamilyMember {
   final int? quota;
 }
 
+/// A personal folder that stayed on the server after its account was deleted.
+class LeftoverFolder {
+  const LeftoverFolder({required this.name, required this.used});
+
+  final String name;
+
+  /// Only the total is shown, never the files.
+  final int used;
+}
+
 class FamilyOverview {
   const FamilyOverview({
     required this.members,
+    required this.leftovers,
     required this.sharedUsed,
     required this.sharedQuota,
     required this.allocation,
   });
 
   final List<FamilyMember> members;
+  final List<LeftoverFolder> leftovers;
   final int sharedUsed;
   final int? sharedQuota;
   final Allocation allocation;
@@ -40,6 +52,18 @@ class FolderNotEmpty implements Exception {
   @override
   String toString() =>
       'The folder $path already contains files. The new account would get them.';
+}
+
+/// The account is gone, but not its files.
+class FilesNotDeleted implements Exception {
+  const FilesNotDeleted(this.cause);
+  final Object cause;
+
+  @override
+  String toString() =>
+      'The account was deleted, but its files were not, or not completely: '
+      '$cause\n\nWhat is left is listed under "Folders without an account", '
+      'where you can try again.';
 }
 
 /// Account management, for a FileBrowser administrator whose scope is the
@@ -102,12 +126,49 @@ class FamilyAdmin {
 
   /// Capacity, margin and quotas given. The capacity is read each time: a
   /// disk added to the pool counts at once.
-  Future<Allocation> _allocation(QuotaBook book, List<CloudUser> users) async =>
-      Allocation(
-        capacity: (await backend.usage('/')).total,
-        margin: book.margin ?? defaultQuotaMargin,
-        assigned: book.assignedTo(users.map((u) => u.username)),
-      );
+  ///
+  /// [adopting] is the name of an account about to be created: a folder
+  /// waiting for it is no longer a leftover.
+  Future<Allocation> _allocation(
+    QuotaBook book,
+    List<CloudUser> users, {
+    List<LeftoverFolder>? leftovers,
+    String? adopting,
+  }) async => Allocation(
+    capacity: (await backend.usage('/')).total,
+    margin: book.margin ?? defaultQuotaMargin,
+    assigned: book.assignedTo(users.map((u) => u.username)),
+    leftover: (leftovers ?? await _leftovers(users, except: adopting)).fold(
+      0,
+      (sum, f) => sum + f.used,
+    ),
+  );
+
+  /// Personal folders that no account uses. Folders the app would not have
+  /// created (unusual names) are left alone.
+  Future<List<LeftoverFolder>> _leftovers(
+    List<CloudUser> users, {
+    String? except,
+  }) async {
+    final FbListing root;
+    try {
+      root = await backend.list(FamilyLayout.usersRoot);
+    } on CloudException catch (e) {
+      if (e.isNotFound) return const [];
+      rethrow;
+    }
+    return [
+      for (final item in root.items)
+        if (item.isDir &&
+            item.name != except &&
+            FamilyLayout.validateUsername(item.name) == null &&
+            FamilyLayout.accountUsing(item.name, users) == null)
+          LeftoverFolder(
+            name: item.name,
+            used: await _sizeOf(FamilyLayout.homeOf(item.name)),
+          ),
+    ];
+  }
 
   Future<Allocation> allocation() async =>
       _allocation(await _book(), await backend.listUsers());
@@ -115,8 +176,10 @@ class FamilyAdmin {
   Future<FamilyOverview> overview() async {
     final users = await backend.listUsers();
     final book = await _book();
+    final leftovers = await _leftovers(users);
     return FamilyOverview(
-      allocation: await _allocation(book, users),
+      allocation: await _allocation(book, users, leftovers: leftovers),
+      leftovers: leftovers,
       members: [
         for (final user in users)
           FamilyMember(
@@ -276,7 +339,7 @@ class FamilyAdmin {
     if (!useExistingFolder && await _sizeOf(home) > 0) throw FolderNotEmpty(home);
     // Checked before anything is created.
     ensureAllocatable(
-      await _allocation(await _book(), users),
+      await _allocation(await _book(), users, adopting: username),
       previous: null,
       next: quota,
     );
@@ -400,8 +463,14 @@ class FamilyAdmin {
     }
   }
 
-  /// Removes the account only: its files stay on the server.
-  Future<void> deleteMember(CloudUser user, {required String actingPassword}) async {
+  /// Removes the account. Its files stay on the server, unless [deleteFiles]:
+  /// then its whole personal folder is **permanently** deleted, trash and old
+  /// versions included. What it put in the shared folder always stays.
+  Future<void> deleteMember(
+    CloudUser user, {
+    required String actingPassword,
+    bool deleteFiles = false,
+  }) async {
     if (user.username == adminName) {
       throw const CloudException('You cannot delete your own account.');
     }
@@ -409,10 +478,52 @@ class FamilyAdmin {
     if (user.isAdmin && users.where((u) => u.isAdmin).length <= 1) {
       throw const CloudException('The last administrator cannot be deleted.');
     }
+    // Everything that can refuse does so before anything changes.
+    if (deleteFiles) {
+      await setUp();
+      _ensureRemovable(user.username, users.where((u) => u.id != user.id));
+    }
+    // The account first: nothing can be written to the folder any more.
     await backend.deleteUser(user, actingPassword: actingPassword);
-    await _revokeSharesOf(user);
-    final book = await _book();
-    if (book.users.remove(user.username) != null) await _saveBook(book);
+    try {
+      await _revokeSharesOf(user);
+      final book = await _book();
+      if (book.users.remove(user.username) != null) await _saveBook(book);
+      if (deleteFiles) await deleteLeftover(user.username);
+    } catch (e) {
+      if (deleteFiles) throw FilesNotDeleted(e);
+      rethrow;
+    }
+  }
+
+  /// **Permanently** deletes the personal folder [name], which no account may
+  /// use any more. The accounts are read again from the server just before.
+  Future<void> deleteLeftover(String name) async {
+    await setUp();
+    _ensureRemovable(name, await backend.listUsers());
+    try {
+      await backend.delete(FamilyLayout.homeOf(name));
+    } on CloudException catch (e) {
+      if (!e.isNotFound) rethrow;
+    }
+  }
+
+  /// Only a direct child of the members' folder, that none of [others] uses.
+  void _ensureRemovable(String name, Iterable<CloudUser> others) {
+    // Also excludes "", "..", "/" and hidden folders.
+    if (FamilyLayout.validateUsername(name) != null) {
+      throw CloudException('"$name" is not the name of a personal folder.');
+    }
+    if (name.toLowerCase() == adminName.toLowerCase()) {
+      throw const CloudException('You cannot delete your own folder.');
+    }
+    final account = FamilyLayout.accountUsing(name, others);
+    if (account != null) {
+      throw CloudException(
+        'The folder ${FamilyLayout.homeOf(name)} is used by the account '
+        '"$account": its files are not deleted.',
+      );
+    }
   }
 
   /// The links of a deleted account serve nothing: tidied up when possible.

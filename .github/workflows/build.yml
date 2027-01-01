@@ -4,6 +4,8 @@ on:
   push:
     branches: ['**']
     tags: ['v*']
+    # Documentation alone builds nothing. Tags are not filtered by path.
+    paths-ignore: ['**/*.md', 'docs/**']
   pull_request:
   workflow_dispatch:
 
