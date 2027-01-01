@@ -23,7 +23,7 @@ Folders on the server:
 /.celeau-admin/       master copy of the quotas (administrators)
 ```
 
-A member account gets three server rules, in this order: deny `/`, allow `/users/<name>`, allow `/Family`. FileBrowser itself refuses everything else, also in its web interface. When it creates an account, the app signs in as that member and verifies it; if the check fails the account is removed. Accounts created outside the app are flagged *NOT ISOLATED* until you press *Isolate*. Deleting an account never deletes its files.
+A member account gets three server rules, in this order: deny `/`, allow `/users/<name>`, allow `/Family`. FileBrowser itself refuses everything else, also in its web interface. When it creates an account, the app signs in as that member and verifies it; if the check fails the account is removed. Accounts created outside the app are flagged *NOT ISOLATED* until you press *Isolate*. Deleting an account keeps its files unless you ask otherwise ([5.9](#59-remove-a-member)).
 
 ## 5.2 Create a member
 
@@ -43,7 +43,7 @@ A member account gets three server rules, in this order: deny `/`, allow `/users
 
 To change one: ⋮ of the account › **Set quota**; for the shared folder, tap **Family folder**.
 
-**Quota ceiling.** The quotas of all accounts plus the `/Family` quota can never exceed the capacity of the server minus a **safety margin** (32 GB by default, set in *Family & quotas*). The capacity is what FileBrowser sees (the whole pool when its container serves a folder of the pool, not one disk), read each time, so a disk added to a mergerfs pool counts at once. If the Dashboard has read the pool and FileBrowser sees a size that is 10 % or more away from it, *Family & quotas* says so: the container probably serves a folder of a single disk. The margin covers the size differences between disks and the overhead of SnapRAID parity; SnapRAID rounds every file up to its `blocksize` (256 KiB by default), so with many small files the overhead can exceed the margin on a data disk as large as the parity disk. If a disk is removed and the quotas no longer fit, nothing is deleted: the administrator is warned. Accounts without a quota are not counted.
+**Quota ceiling.** The quotas of all accounts plus the `/Family` quota can never exceed the capacity of the server minus a **safety margin** (32 GB by default, set in *Family & quotas*). The capacity is what FileBrowser sees (the whole pool when its container serves a folder of the pool, not one disk), read each time, so a disk added to a mergerfs pool counts at once. If the Dashboard has read the pool and FileBrowser sees a size that is 10 % or more away from it, *Family & quotas* says so: the container probably serves a folder of a single disk. The margin covers the size differences between disks and the overhead of SnapRAID parity; SnapRAID rounds every file up to its `blocksize` (256 KiB by default), so with many small files the overhead can exceed the margin on a data disk as large as the parity disk. If a disk is removed and the quotas no longer fit, nothing is deleted: the administrator is warned. Accounts without a quota are not counted. Folders left by deleted accounts are: their size is taken off what can still be given.
 
 ✅ Check: the first card says how much *can still be given*, and the size *Seen by FileBrowser* is the size of your pool.
 
@@ -89,6 +89,21 @@ On the member's device:
 * **The server administrator can technically access every file** (FileBrowser administrator account, SSH, physical access to the disks). The app does not show an administrator the folders of other members, only the space each one uses, but this is a courtesy of the app, **not a technical barrier**.
 * Standard members are separated by the server: one member cannot list, open, move or delete the files of another.
 * Everything in `/Family/` is visible to all members.
+
+## 5.9 Remove a member
+
+1. **Family & quotas** › ⋮ of the account › **Delete account**.
+2. Choose what happens to their personal folder:
+   * **Also delete their files** off (default): the folder stays in `/users/<name>` and still takes space.
+   * On: type the name of the account to confirm. The whole folder is deleted, trash and old versions included. **This cannot be undone from the app.**
+
+What the member put in `/Family/` is kept in both cases, and their shared links stop working.
+
+**Folders without an account**, at the bottom of the page, lists the folders kept this way, with their size; the bin deletes one after the same confirmation. The app refuses to delete a folder that another account uses.
+
+If you deleted the wrong folder and no SnapRAID sync has run since, `snapraid fix` may still recover the files that were there at the last sync. This is not a guarantee, and not a backup.
+
+✅ Check: the account is gone from the list, and the folder is under *Folders without an account* only if you kept it.
 
 ---
 

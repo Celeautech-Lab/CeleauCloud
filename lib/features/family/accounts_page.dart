@@ -25,6 +25,7 @@ import '../../services/cloud/cloud_backend.dart';
 import '../../services/ssh/ssh_errors.dart';
 import '../../services/storage/storage_layout.dart';
 import '../shell/active_tab.dart';
+import 'delete_account_dialog.dart';
 import 'password_fields.dart';
 
 /// Family & quotas: create, delete, passwords, quotas. Administrators only.
@@ -235,24 +236,49 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
           (a) => a.setSharing(m.user, allowed: allow, actingPassword: own),
         );
       case 'delete':
-        final ok = await confirmDialog(
+        final files = await showDeleteAccountDialog(
           context,
-          title: 'Delete the account $name?',
-          message:
-              'The person can no longer sign in. Their files stay on the '
-              'server and are not deleted.',
-          confirmLabel: 'Delete account',
-          icon: Icons.person_remove_outlined,
+          name: name,
+          used: m.used,
+          // Without a personal folder of that name, there is nothing to offer.
+          canDeleteFiles: FamilyLayout.validateUsername(name) == null,
         );
-        if (!ok || !mounted) return;
+        if (files == null || !mounted) return;
         final own = await _ownPassword();
         if (own == null || !mounted) return;
         await _run(
-          'Deleting…',
-          'Account "$name" deleted (files kept)',
-          (a) => a.deleteMember(m.user, actingPassword: own),
+          files ? 'Deleting the account and its files…' : 'Deleting…',
+          files
+              ? 'Account "$name" and its files deleted (${formatBytes(m.used)})'
+              : 'Account "$name" deleted (files kept)',
+          (a) => a.deleteMember(
+            m.user,
+            actingPassword: own,
+            deleteFiles: files,
+          ),
         );
     }
+  }
+
+  Future<void> _deleteLeftover(LeftoverFolder folder) async {
+    final name = folder.name;
+    final ok = await typedConfirmDialog(
+      context,
+      title: 'Delete the files of $name?',
+      message:
+          '${FamilyLayout.homeOf(name)} (${formatBytes(folder.used)}) is '
+          'permanently deleted, trash and old versions included. This cannot '
+          'be undone.',
+      phrase: name,
+      confirmLabel: 'Delete files',
+      capitalization: TextCapitalization.none,
+    );
+    if (!ok || !mounted) return;
+    await _run(
+      'Deleting the files…',
+      'Files of "$name" deleted (${formatBytes(folder.used)})',
+      (a) => a.deleteLeftover(name),
+    );
   }
 
   @override
@@ -324,6 +350,32 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
                 ),
                 const SizedBox(height: 8),
                 for (final m in overview.members) _tile(m),
+                if (overview.leftovers.isNotEmpty) ...[
+                  const SizedBox(height: 24),
+                  Text(
+                    'Folders without an account',
+                    style: Theme.of(context).textTheme.titleMedium,
+                  ),
+                  const SizedBox(height: 4),
+                  const Text(
+                    'Their account was deleted, but the files still take '
+                    'space.',
+                  ),
+                  const SizedBox(height: 8),
+                  for (final folder in overview.leftovers)
+                    Card(
+                      child: ListTile(
+                        leading: const Icon(Icons.folder_off_outlined),
+                        title: Text(folder.name),
+                        subtitle: Text('${formatBytes(folder.used)} used'),
+                        trailing: IconButton(
+                          tooltip: 'Delete files',
+                          icon: const Icon(Icons.delete_outline),
+                          onPressed: () => _deleteLeftover(folder),
+                        ),
+                      ),
+                    ),
+                ],
                 const SizedBox(height: 88),
               ],
             ),
@@ -372,6 +424,7 @@ class _AccountsPageState extends ConsumerState<AccountsPage> {
             'Seen by FileBrowser: ${formatBytes(allocation.capacity)} · given '
             '${formatBytes(allocation.assigned)} · margin '
             '${formatBytes(allocation.margin)}'
+            '${allocation.leftover == 0 ? '' : ' · without an account ${formatBytes(allocation.leftover)}'}'
             '${unlimited == 0 ? '' : '\n$unlimited account${unlimited == 1 ? '' : 's'} without a limit: not counted.'}',
           ),
           trailing: const Icon(Icons.edit_outlined, size: 20),

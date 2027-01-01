@@ -76,8 +76,8 @@ abstract interface class CloudBackend {
   /// Moves [from] to exactly [to]. Never overwrites.
   Future<void> moveTo(String from, String to);
 
-  /// **Permanent** deletion, folders included. Only the trash and the app's own
-  /// temporary files may call it.
+  /// **Permanent** deletion, folders included. Only the trash, the app's own
+  /// temporary files and the deletion of a member's folder may call it.
   Future<void> delete(String path);
 
   /// Writes a small file. Fails with 409 when it exists, unless [overwrite].

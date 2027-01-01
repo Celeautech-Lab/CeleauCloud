@@ -40,6 +40,24 @@ abstract final class FamilyLayout {
     const CloudRule.allow(shared),
   ];
 
+  /// The account among [users] that the personal folder [name] belongs to, or
+  /// that was given access to it or to a part of it. Null when nobody uses it.
+  /// Capitals are ignored: better one folder kept than the wrong one deleted.
+  static String? accountUsing(String name, Iterable<CloudUser> users) {
+    final folder = homeOf(name).toLowerCase();
+    bool inside(String path) =>
+        isWithinOrEqual(folder, normalizeFbPath(path).toLowerCase());
+    for (final user in users) {
+      if (user.username.toLowerCase() == name.toLowerCase()) return user.username;
+      final raw = user.scope.trim();
+      if (inside(raw == '.' ? '/' : raw)) return user.username;
+      if (user.rules.any((r) => r.allow && !r.regex && inside(r.path))) {
+        return user.username;
+      }
+    }
+    return null;
+  }
+
   static bool isWithinOrEqual(String parent, String path) =>
       path == parent || fbPath.isWithin(parent, path);
 

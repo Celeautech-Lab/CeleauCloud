@@ -42,6 +42,7 @@ Future<bool> typedConfirmDialog(
   required String phrase,
   String confirmLabel = 'Confirm',
   Widget? details,
+  TextCapitalization capitalization = TextCapitalization.characters,
 }) async {
   final result = await showDialog<bool>(
     context: context,
@@ -51,6 +52,7 @@ Future<bool> typedConfirmDialog(
       phrase: phrase,
       confirmLabel: confirmLabel,
       details: details,
+      capitalization: capitalization,
     ),
   );
   return result ?? false;
@@ -62,6 +64,7 @@ class _TypedConfirm extends StatefulWidget {
     required this.message,
     required this.phrase,
     required this.confirmLabel,
+    required this.capitalization,
     this.details,
   });
 
@@ -69,6 +72,7 @@ class _TypedConfirm extends StatefulWidget {
   final String message;
   final String phrase;
   final String confirmLabel;
+  final TextCapitalization capitalization;
 
   /// Shown between the message and the field to type in.
   final Widget? details;
@@ -124,7 +128,7 @@ class _TypedConfirmState extends State<_TypedConfirm> {
               autofocus: true,
               autocorrect: false,
               enableSuggestions: false,
-              textCapitalization: TextCapitalization.characters,
+              textCapitalization: widget.capitalization,
               decoration: InputDecoration(hintText: widget.phrase),
               onChanged: (_) => setState(() {}),
               onSubmitted: (_) {

@@ -34,6 +34,7 @@ class Allocation {
     required this.capacity,
     required this.margin,
     required this.assigned,
+    this.leftover = 0,
   });
 
   /// Total size of the file system seen by the server; 0 when unknown.
@@ -43,16 +44,20 @@ class Allocation {
   /// Sum of the quotas already given (accounts and shared folder).
   final int assigned;
 
+  /// Space taken by personal folders whose account is gone.
+  final int leftover;
+
   /// Negative when the quotas no longer fit (a disk was removed).
-  int get assignable => capacity - margin - assigned;
+  int get assignable => capacity - margin - assigned - leftover;
 
   bool get overcommitted => capacity > 0 && assigned > 0 && assignable < 0;
 
   String get overcommitWarning =>
       'The quotas add up to ${formatBytes(assigned)}, more than the '
       '${formatBytes(capacity)} of the server minus the '
-      '${formatBytes(margin)} margin. Nothing is deleted: lower some quotas or '
-      'add a disk.';
+      '${formatBytes(margin)} margin'
+      '${leftover > 0 ? ' and the ${formatBytes(leftover)} of folders without an account' : ''}'
+      '. Nothing is deleted: lower some quotas or add a disk.';
 }
 
 class OverAllocation implements Exception {
@@ -84,7 +89,8 @@ void ensureAllocatable(
     'Not enough space for this quota: at most '
     '${formatBytes(room < 0 ? 0 : room)} can be given here (capacity '
     '${formatBytes(now.capacity)}, margin ${formatBytes(now.margin)}, already '
-    'given ${formatBytes(now.assigned)}).',
+    'given ${formatBytes(now.assigned)}'
+    '${now.leftover > 0 ? ', folders without an account ${formatBytes(now.leftover)}' : ''}).',
   );
 }
 

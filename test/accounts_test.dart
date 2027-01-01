@@ -138,6 +138,31 @@ void main() {
       expect((await admin.allocation()).margin, 0);
     });
 
+    test('files without an account are not promised again', () async {
+      await create('kid', quota: 40 * gibibyte);
+      server.putFile('/users/kid/a.bin', List.filled(1000, 0));
+      await admin.deleteMember(
+        (await backend.listUsers()).firstWhere((u) => u.username == 'kid'),
+        actingPassword: FakeFileBrowser.adminPassword,
+      );
+      final after = await admin.allocation();
+      expect(after.leftover, 1000);
+      expect(after.assignable, 68 * gibibyte - 1000);
+      await expectLater(
+        create('teen', quota: 68 * gibibyte),
+        throwsA(isA<OverAllocation>()),
+      );
+      // The account that takes the folder back does not pay for it twice.
+      await admin.createMember(
+        username: 'kid',
+        password: _password,
+        actingPassword: FakeFileBrowser.adminPassword,
+        quota: 68 * gibibyte,
+        useExistingFolder: true,
+      );
+      expect((await admin.allocation()).leftover, 0);
+    });
+
     test('a new member must replace the provisional password', () async {
       await create('kid');
       final kid = server.client('kid', _password);

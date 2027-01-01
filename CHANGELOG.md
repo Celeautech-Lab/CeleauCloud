@@ -3,6 +3,27 @@
 All notable changes to CeleauCloud are documented here.
 Versions follow [Semantic Versioning](https://semver.org/).
 
+## 3.2.1 — 2027-01
+
+### Added
+
+- **Delete the files of a member with the account.** *Family & quotas* › ⋮ ›
+  *Delete account* now offers *Also delete their files*, off by default. The
+  name must be typed, because nothing goes to the trash. Files put in *Family*
+  are kept.
+- **Folders without an account.** *Family & quotas* lists the personal folders
+  that stayed after their account was deleted, with their size, and can delete
+  them.
+
+### Fixed
+
+- The space that can still be given as quotas ignored the files of deleted
+  accounts, so more could be promised than the disks hold. They now count.
+
+### Changed
+
+- CI: a push that only changes the documentation no longer builds the app.
+
 ## 3.2.0 — 2026-12
 
 ### Added

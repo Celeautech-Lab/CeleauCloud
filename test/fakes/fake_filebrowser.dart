@@ -83,6 +83,9 @@ class FakeFileBrowser {
   /// The next upload chunk stores this many bytes, then the connection drops.
   int? dropUploadAfter;
 
+  /// Deleting a file or folder fails on the server.
+  bool refuseDeletes = false;
+
   static Future<FakeFileBrowser> start() async {
     final server = await HttpServer.bind(InternetAddress.loopbackIPv4, 0);
     final fake = FakeFileBrowser._(server);
@@ -539,7 +542,7 @@ class FakeFileBrowser {
       case 'DELETE':
         _perm(user, 'delete');
         _check(user, path);
-        if (path == '/') throw const _Status(403);
+        if (path == '/' || refuseDeletes) throw const _Status(403);
         if (!nodes.containsKey(global)) throw const _Status(404);
         nodes.removeWhere((k, _) => k == global || _isUnder(global, k));
         request.response.statusCode = 204;
